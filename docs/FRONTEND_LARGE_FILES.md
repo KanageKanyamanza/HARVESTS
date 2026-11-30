@@ -1,165 +1,72 @@
-# 📊 Fichiers Frontend > 500 Lignes
+# 📊 Fichiers Frontend > 500 lignes
 
-Liste des fichiers frontend qui dépassent 500 lignes et qui pourraient bénéficier d'une refactorisation.
+Liste des fichiers de `frontend/src` qui dépassent 500 lignes et qui pourraient bénéficier d'une refactorisation.
 
-## 📋 Liste des Fichiers
+> Jour 87 — liste régénérée à partir du dépôt. Les anciennes pages de commande restaurateur et d'annuaire fournisseur, supprimées au commit `55b73a4`, ne figurent plus dans ce document.
+
+## 📋 Liste des fichiers
 
 | Lignes | Fichier | Type | Priorité |
 |--------|---------|------|----------|
-| **730** | `src/pages/dashboard/restaurateur/AddOrder.jsx` | Page | 🔴 Haute |
-| **673** | `src/data/faqData.js` | Data | 🟡 Moyenne |
-| **655** | `src/pages/dashboard/common/NotificationsPage.jsx` | Page | 🔴 Haute |
-| **632** | `src/pages/admin/AdminSubscriptions.jsx` | Page Admin | 🟡 Moyenne |
-| **594** | `src/pages/admin/AdminSettings.jsx` | Page Admin | 🟡 Moyenne |
-| **589** | `src/pages/auth/Register.jsx` | Page Auth | 🔴 Haute |
-| **581** | `src/contexts/CartContext.jsx` | Context | 🟡 Moyenne |
-| **577** | `src/pages/Products.jsx` | Page | 🟡 Moyenne |
-| **549** | `src/pages/dashboard/producer/EditProduct.jsx` | Page | 🟡 Moyenne |
-| **540** | `src/pages/dashboard/exporter/AddVehicle.jsx` | Page | 🟡 Moyenne |
-| **539** | `src/pages/dashboard/transformer/products/EditProduct.jsx` | Page | 🟡 Moyenne |
-| **515** | `src/pages/dashboard/transporter/AddVehicle.jsx` | Page | 🟡 Moyenne |
-| **501** | `src/components/common/UniversalProfile.jsx` | Composant | 🟢 Basse |
+| **1768** | `src/data/cropAdviceData.js` | Data | 🟢 Basse |
+| **1261** | `src/data/faqData.js` | Data | 🟢 Basse |
+| **1132** | `src/pages/admin/AdminUsers.jsx` | Page Admin | 🔴 Haute |
+| **1086** | `src/pages/admin/AdminNewsletter.jsx` | Page Admin | 🔴 Haute |
+| **995** | `src/pages/dashboard/common/SettingsPage.jsx` | Page | 🔴 Haute |
+| **841** | `src/pages/admin/UserDetails.jsx` | Page Admin | 🔴 Haute |
+| **832** | `src/components/admin/BlogForm.jsx` | Composant | 🟡 Moyenne |
+| **760** | `src/pages/admin/AdminBlogs.jsx` | Page Admin | 🟡 Moyenne |
+| **733** | `src/components/chat/ChatBot.jsx` | Composant | 🟡 Moyenne |
+| **699** | `src/navigation/AppRoutes.jsx` | Navigation | 🟡 Moyenne |
+| **645** | `src/pages/admin/AdminGlossary.jsx` | Page Admin | 🟡 Moyenne |
+| **638** | `src/services/adminService.js` | Service | 🟢 Basse |
+| **636** | `src/data/cropAdviceData.en.js` | Data | 🟢 Basse |
+| **635** | `src/pages/admin/AdminBlogAnalytics.jsx` | Page Admin | 🟡 Moyenne |
+| **620** | `src/pages/dashboard/producer/EditProduct.jsx` | Page | 🟡 Moyenne |
+| **620** | `src/pages/dashboard/transformer/products/EditProduct.jsx` | Page | 🟡 Moyenne |
+| **614** | `src/pages/BlogPage.jsx` | Page | 🟡 Moyenne |
+| **603** | `src/components/layout/Header.jsx` | Composant | 🟡 Moyenne |
+| **599** | `src/components/checkout/CheckoutSteps.jsx` | Composant | 🟡 Moyenne |
+| **589** | `src/pages/admin/AdminAnalytics.jsx` | Page Admin | 🟡 Moyenne |
+| **571** | `src/pages/Producers.jsx` | Page | 🟡 Moyenne |
+| **543** | `src/pages/ProductDetail.jsx` | Page | 🟡 Moyenne |
+| **528** | `src/pages/admin/AdminProducts.jsx` | Page Admin | 🟡 Moyenne |
+| **524** | `src/pages/dashboard/producer/AddProduct.jsx` | Page | 🟡 Moyenne |
+| **524** | `src/pages/dashboard/transformer/products/AddProduct.jsx` | Page | 🟡 Moyenne |
+| **510** | `src/pages/dashboard/transformer/TransformerReviews.jsx` | Page | 🟡 Moyenne |
+| **503** | `src/pages/dashboard/producer/Stats.jsx` | Page | 🟡 Moyenne |
 
-**Total : 13 fichiers*
-
----
-
-## 🔴 Priorité Haute (> 600 lignes)
-
-### 1. AddOrder.jsx (730 lignes)
-
-**Fichier** : `src/pages/dashboard/restaurateur/AddOrder.jsx`
-
-**Problèmes potentiels** :
-
-- Composant très volumineux
-- Logique complexe probablement mélangée
-- Difficile à maintenir
-
-**Recommandations** :
-
-- Extraire la logique métier dans des hooks personnalisés
-- Diviser en sous-composants (OrderForm, OrderItems, OrderSummary)
-- Créer des composants réutilisables pour les formulaires
-
-### 2. NotificationsPage.jsx (655 lignes)
-
-**Fichier** : `src/pages/dashboard/common/NotificationsPage.jsx`
-
-**Recommandations** :
-
-- Extraire la logique de filtrage dans un hook `useNotifications`
-- Créer des composants séparés : NotificationList, NotificationItem, NotificationFilters
-- Utiliser des composants plus petits et réutilisables
-
-### 3. Register.jsx (589 lignes)
-
-**Fichier** : `src/pages/auth/Register.jsx`
-
-**Recommandations** :
-
-- Diviser par type d'utilisateur (RegisterProducer, RegisterConsumer, etc.)
-- Extraire les formulaires dans des composants séparés
-- Utiliser un système de formulaires multi-étapes
-
----
-
-## 🟡 Priorité Moyenne (500-600 lignes)
-
-### 4. AdminSubscriptions.jsx (632 lignes)
-
-**Recommandations** :
-
-- Extraire la logique dans des hooks
-- Créer des composants pour les différentes sections
-
-### 5. AdminSettings.jsx (594 lignes)
-
-**Recommandations** :
-
-- Diviser en sections (GeneralSettings, EmailSettings, etc.)
-- Utiliser des composants de formulaire réutilisables
-
-### 6. CartContext.jsx (581 lignes)
-
-**Recommandations** :
-
-- Séparer la logique métier dans un service
-- Créer des hooks spécifiques (useCart, useCartActions)
-
-### 7. Products.jsx (577 lignes)
-
-**Recommandations** :
-
-- Extraire ProductList, ProductFilters, ProductSearch
-- Utiliser des composants plus petits
-
-### 8. EditProduct.jsx (549 lignes - Producer)
-
-**Recommandations** :
-
-- Créer des composants réutilisables pour les formulaires de produit
-- Extraire la logique d'upload d'images
-
-### 9. AddVehicle.jsx (540 lignes - Exporter)
-
-**Recommandations** :
-
-- Créer un composant VehicleForm réutilisable
-- Extraire la validation dans un hook
-
-### 10. EditProduct.jsx (539 lignes - Transformer)
-
-**Recommandations** :
-
-- Même approche que pour Producer
-- Créer des composants partagés
-
-### 11. AddVehicle.jsx (515 lignes - Transporter)
-
-**Recommandations** :
-
-- Unifier avec AddVehicle Exporter si possible
-- Créer un composant VehicleForm générique
-
----
-
-## 🟢 Priorité Basse (≈ 500 lignes)
-
-### 12. UniversalProfile.jsx (501 lignes)
-
-**Note** : Ce composant est déjà bien structuré et réutilisable. C'est acceptable pour un composant universel.
+**Total : 27 fichiers**
 
 ---
 
 ## 📊 Statistiques
 
-- **Fichiers > 700 lignes** : 1 fichier
-- **Fichiers 600-700 lignes** : 2 fichiers
-- **Fichiers 500-600 lignes** : 10 fichiers
-- **Total fichiers analysés** : 13 fichiers
+- **Fichiers > 1000 lignes** : 4
+- **Fichiers 700-1000 lignes** : 5
+- **Fichiers 600-700 lignes** : 9
+- **Fichiers 500-600 lignes** : 9
+
+Les deux plus gros fichiers sont des données statiques (`cropAdviceData.js`, `faqData.js`) : ils ne portent pas de logique et se prêtent mal à une découpe en composants. La priorité porte donc sur les pages et composants listés ci-dessus.
 
 ---
 
-## 🎯 Plan de Refactorisation Recommandé
+## 🎯 Plan de refactorisation recommandé
 
-### Phase 1 : Fichiers Critiques (> 600 lignes)
+### Phase 1 — Pages critiques (> 800 lignes)
+1. `AdminUsers.jsx` et `UserDetails.jsx` : extraire les hooks de filtrage et les formulaires.
+2. `AdminNewsletter.jsx` : séparer campagnes, abonnés et statistiques.
+3. `SettingsPage.jsx` : diviser par section (profil, notifications, sécurité).
 
-1. ✅ `AddOrder.jsx` - Diviser en sous-composants
-2. ✅ `NotificationsPage.jsx` - Extraire hooks et composants
-3. ✅ `Register.jsx` - Créer formulaires par type d'utilisateur
+### Phase 2 — Composants et pages structurants (600-800 lignes)
+4. `BlogForm.jsx`, `ChatBot.jsx`, `Header.jsx` : extraire la logique dans des hooks dédiés.
+5. `EditProduct.jsx` (producteur / transformateur) : mutualiser le formulaire produit.
+6. `AppRoutes.jsx` : répartir les déclarations de routes par domaine.
 
-### Phase 2 : Fichiers Importants (500-600 lignes)
-
-4. Extraire la logique métier dans des hooks
-5. Créer des composants réutilisables
-6. Utiliser des patterns de composition
-
-### Phase 3 : Optimisation
-
-7. Unifier les composants similaires (AddVehicle)
-8. Créer une bibliothèque de composants partagés
-9. Optimiser les performances
+### Phase 3 — Optimisation
+7. Unifier les composants similaires (`AddProduct`, `EditProduct`).
+8. Extraire les données statiques volumineuses hors des bundles critiques (chargement paresseux).
+9. Vérifier la lisibilité des tableaux de bord après toute découpe (`frontend/src/index.css`, plancher de lisibilité).
 
 ---
 
@@ -174,12 +81,12 @@ Liste des fichiers frontend qui dépassent 500 lignes et qui pourraient bénéfi
    const MyComponent = () => {
      // 500+ lignes de code
    };
-   
+
    // Après : Logique dans un hook
    const useMyComponentLogic = () => {
      // Logique métier
    };
-   
+
    const MyComponent = () => {
      const { data, actions } = useMyComponentLogic();
      return <UI data={data} actions={actions} />;
@@ -193,7 +100,7 @@ Liste des fichiers frontend qui dépassent 500 lignes et qui pourraient bénéfi
    const MyPage = () => {
      // Tout le code
    };
-   
+
    // Après : Composants séparés
    const MyPage = () => (
      <>
@@ -211,4 +118,4 @@ Liste des fichiers frontend qui dépassent 500 lignes et qui pourraient bénéfi
 
 ---
 
-*Dernière mise à jour : ${new Date().toLocaleDateString('fr-FR')}*
+*Dernière mise à jour : 30/11/2026 (Jour 87)*

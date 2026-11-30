@@ -38,15 +38,6 @@ export const consumerService = {
   toggleWishlistNotifications: (productId, enabled) => 
     apiRequest.patch(`/consumers/me/wishlist/${productId}/notifications`, { enabled }),
   
-  // Subscriptions
-  getSubscriptions: () => apiRequest.get('/consumers/me/subscriptions'),
-  createSubscription: (data) => apiRequest.post('/consumers/me/subscriptions', data),
-  getSubscription: (id) => apiRequest.get(`/consumers/me/subscriptions/${id}`),
-  updateSubscription: (id, data) => apiRequest.patch(`/consumers/me/subscriptions/${id}`, data),
-  cancelSubscription: (id) => apiRequest.patch(`/consumers/me/subscriptions/${id}/cancel`),
-  pauseSubscription: (id) => apiRequest.patch(`/consumers/me/subscriptions/${id}/pause`),
-  resumeSubscription: (id) => apiRequest.patch(`/consumers/me/subscriptions/${id}/resume`),
-  
   // Cart
   getCart: () => apiRequest.get('/consumers/me/cart'),
   addToCart: (data) => apiRequest.post('/consumers/me/cart', data),

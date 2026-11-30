@@ -651,6 +651,7 @@
     "buyer_required": "Acheteur requis",
     "subtotal_required": "Sous-total requis",
     "subtotal_negative": "Le sous-total ne peut pas être négatif",
+    "delivery_fee_negative": "Les frais de livraison ne peuvent pas être négatifs",
     "taxes_negative": "Les taxes ne peuvent pas être négatives",
     "discount_negative": "La remise ne peut pas être négative",
     "total_required": "Total requis",

@@ -651,6 +651,7 @@
     "buyer_required": "Buyer is required",
     "subtotal_required": "Subtotal is required",
     "subtotal_negative": "Subtotal cannot be negative",
+    "delivery_fee_negative": "Delivery fee cannot be negative",
     "taxes_negative": "Taxes cannot be negative",
     "discount_negative": "Discount cannot be negative",
     "total_required": "Total is required",

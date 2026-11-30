@@ -2,7 +2,6 @@
 const consumerProfileController = require('./consumerProfileController');
 const consumerAddressController = require('./consumerAddressController');
 const consumerWishlistController = require('./consumerWishlistController');
-const consumerSubscriptionController = require('./consumerSubscriptionController');
 const consumerOrderController = require('./consumerOrderController');
 const consumerReviewController = require('./consumerReviewController');
 const consumerFavoriteController = require('./consumerFavoriteController');
@@ -35,15 +34,6 @@ module.exports = {
   addToWishlist: consumerWishlistController.addToWishlist,
   removeFromWishlist: consumerWishlistController.removeFromWishlist,
   toggleWishlistNotifications: consumerWishlistController.toggleWishlistNotifications,
-  
-  // Subscription routes
-  getSubscriptions: consumerSubscriptionController.getSubscriptions,
-  createSubscription: consumerSubscriptionController.createSubscription,
-  getSubscription: consumerSubscriptionController.getSubscription,
-  updateSubscription: consumerSubscriptionController.updateSubscription,
-  cancelSubscription: consumerSubscriptionController.cancelSubscription,
-  pauseSubscription: consumerSubscriptionController.pauseSubscription,
-  resumeSubscription: consumerSubscriptionController.resumeSubscription,
   
   // Order routes
   getCart: consumerOrderController.getCart,

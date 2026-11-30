@@ -113,19 +113,6 @@ router.route('/me/wishlist/:productId')
 
 router.patch('/me/wishlist/:productId/notifications', consumerController.toggleWishlistNotifications);
 
-// Gestion des abonnements (livraisons récurrentes)
-router.route('/me/subscriptions')
-  .get(consumerController.getSubscriptions)
-  .post(consumerController.createSubscription);
-
-router.route('/me/subscriptions/:subscriptionId')
-  .get(consumerController.getSubscription)
-  .patch(consumerController.updateSubscription)
-  .delete(consumerController.cancelSubscription);
-
-router.patch('/me/subscriptions/:subscriptionId/pause', consumerController.pauseSubscription);
-router.patch('/me/subscriptions/:subscriptionId/resume', consumerController.resumeSubscription);
-
 /**
  * @swagger
  * /api/v1/consumers/me/cart:

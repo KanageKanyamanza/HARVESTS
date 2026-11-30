@@ -377,7 +377,14 @@ const orderSchema = new mongoose.Schema(
 			min: [0, "validation.subtotal_negative"],
 		},
 
-
+		// Jour 87 : utilisé par le hook pre-save pour calculer `total`. Sans
+		// déclaration, le mode strict de Mongoose écartait la valeur fournie et
+		// le total devenait incohérent (NaN → null en base).
+		deliveryFee: {
+			type: Number,
+			default: 0,
+			min: [0, "validation.delivery_fee_negative"],
+		},
 
 		taxes: {
 			type: Number,

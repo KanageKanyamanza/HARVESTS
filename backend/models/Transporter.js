@@ -383,63 +383,59 @@ transporterSchema.index({ 'performanceStats.averageRating': -1 });
 transporterSchema.index({ 'performanceStats.onTimeDeliveryRate': -1 });
 transporterSchema.index({ 'fleet.vehicleType': 1, 'fleet.isAvailable': 1 });
 
-// Méthode pour mettre à jour les statistiques de performance
+// Méthode pour mettre à jour les statistiques de performance.
+// Jour 87 : il n'existe aucun modèle `Delivery` et les avis (Review) portent sur
+// des produits, pas sur des transporteurs. La seule source réelle est Order :
+// `delivery.transporter`, `delivery.status`, `delivery.estimatedDeliveryDate` et
+// `delivery.actualDeliveryDate`. On n'écrit que les champs présents dans
+// `performanceStats` ; `damageClaims` et `fuelEfficiency` n'ont pas de source.
 transporterSchema.methods.updatePerformanceStats = async function() {
-  const Delivery = mongoose.model('Delivery');
-  const Review = mongoose.model('Review');
-  
-  // Statistiques des livraisons
-  const deliveryStats = await Delivery.aggregate([
-    { $match: { transporter: this._id } },
+  const Order = mongoose.model('Order');
+
+  const deliveryStats = await Order.aggregate([
+    {
+      $match: {
+        'delivery.transporter': this._id,
+        'delivery.status': 'delivered',
+      },
+    },
     {
       $group: {
         _id: null,
         totalDeliveries: { $sum: 1 },
         onTimeDeliveries: {
           $sum: {
-            $cond: [{ $eq: ['$status', 'delivered-on-time'] }, 1, 0]
-          }
+            $cond: [
+              {
+                $and: [
+                  { $ne: ['$delivery.estimatedDeliveryDate', null] },
+                  { $ne: ['$delivery.actualDeliveryDate', null] },
+                  {
+                    $lte: [
+                      '$delivery.actualDeliveryDate',
+                      '$delivery.estimatedDeliveryDate',
+                    ],
+                  },
+                ],
+              },
+              1,
+              0,
+            ],
+          },
         },
-        totalRevenue: { $sum: '$transportFee' },
-        damageClaims: {
-          $sum: {
-            $cond: [{ $eq: ['$hasClaimedDamage', true] }, 1, 0]
-          }
-        }
-      }
-    }
+      },
+    },
   ]);
-  
-  // Statistiques des avis
-  const reviewStats = await Review.aggregate([
-    { $match: { transporter: this._id } },
-    {
-      $group: {
-        _id: null,
-        avgRating: { $avg: '$rating' },
-        numReviews: { $sum: 1 }
-      }
-    }
-  ]);
-  
-  if (deliveryStats.length > 0) {
-    const stats = deliveryStats[0];
-    this.performanceStats.totalDeliveries = stats.totalDeliveries;
-    this.performanceStats.totalRevenue = stats.totalRevenue;
-    this.performanceStats.damageClaims = stats.damageClaims;
-    
-    if (stats.totalDeliveries > 0) {
-      this.performanceStats.onTimeDeliveryRate = Math.round(
-        (stats.onTimeDeliveries / stats.totalDeliveries) * 100
-      );
-    }
-  }
-  
-  if (reviewStats.length > 0) {
-    this.performanceStats.averageRating = Math.round(reviewStats[0].avgRating * 10) / 10;
-    this.performanceStats.totalReviews = reviewStats[0].numReviews;
-  }
-  
+
+  const stats = deliveryStats[0] || { totalDeliveries: 0, onTimeDeliveries: 0 };
+  this.performanceStats.totalDeliveries = stats.totalDeliveries;
+  // Une livraison sans date estimée/réelle n'est pas comptée « à l'heure »
+  // (décision conservatrice : une donnée manquante n'est pas une preuve).
+  this.performanceStats.onTimeDeliveryRate =
+    stats.totalDeliveries > 0
+      ? Math.round((stats.onTimeDeliveries / stats.totalDeliveries) * 100)
+      : 0;
+
   await this.save();
 };
 
