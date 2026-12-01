@@ -345,6 +345,15 @@ const orderSchema = new mongoose.Schema(
 			default: "pending",
 		},
 
+		// Jour 88 : périmètre B2B. Facultatif pour rester compatible avec les
+		// commandes existantes ; le Jour 89 le renseignera via l'en-tête
+		// X-Establishment-Id et les droits Membership.
+		establishment: {
+			type: mongoose.Schema.Types.ObjectId,
+			ref: "Establishment",
+			index: true,
+		},
+
 		// Numéro de commande unique
 		orderNumber: {
 			type: String,
