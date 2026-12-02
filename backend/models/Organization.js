@@ -5,6 +5,10 @@ const mongoose = require("mongoose");
  * L'organisation est l'entité contractuelle (titulaire, raison sociale,
  * conditions de paiement) ; les établissements en sont les sites de livraison
  * et de facturation. `User` reste le compte de connexion.
+ *
+ * Décision (02/12/2026) : un compte = un seul établissement. Ce schéma est
+ * conservé en réserve pour un futur lointain, sans API ni interface publique.
+ * Ne pas brancher le multi-établissements sans nouvelle décision explicite.
  */
 const organizationSchema = new mongoose.Schema(
 	{
@@ -40,7 +44,8 @@ const organizationSchema = new mongoose.Schema(
 			default: "immediate",
 		},
 
-		// Plafond de crédit (le plafond par établissement sera ajouté au Jour 106)
+		// Plafond de crédit du compte (Jour 106 : source unique
+		// `Restaurateur.paymentPreferences.creditLimit`), pas par établissement.
 		creditLimit: {
 			type: Number,
 			default: 0,

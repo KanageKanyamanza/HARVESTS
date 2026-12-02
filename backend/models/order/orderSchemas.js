@@ -346,8 +346,10 @@ const orderSchema = new mongoose.Schema(
 		},
 
 		// Jour 88 : périmètre B2B. Facultatif pour rester compatible avec les
-		// commandes existantes ; le Jour 89 le renseignera via l'en-tête
-		// X-Establishment-Id et les droits Membership.
+		// commandes existantes. Décision (02/12/2026) : un compte = un seul
+		// établissement — ce champ reste dormant, non renseigné par l'API et
+		// sans en-tête X-Establishment-Id ni droits Membership. Réservé à un
+		// futur lointain, à ne brancher que sur nouvelle décision explicite.
 		establishment: {
 			type: mongoose.Schema.Types.ObjectId,
 			ref: "Establishment",

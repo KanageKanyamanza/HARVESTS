@@ -1,11 +1,10 @@
---- Plan bascule bilingue FR/EN (fr → fr + en) ---
-Détail complet, chiffres d'audit et justifications : docs/Harvests-Bilingue-Roadmap.pdf. Les Jours 33 à 88 sont clos et archivés au fil de l'eau (Jours 72-74 : docs/RECETTE_72.md et docs/LANCEMENT_BILINGUE_73_74.md ; Jours 75-86 : bloc AfriBaPay — fondations, payin, webhook payin signé, vérification /status et réconciliation, parcours client mobile money, modèle Payout et vendeurs payables, exécution du payout et statuts ambigus, webhook payout signé et audit des reversements, remboursements client `refund-<paymentId>[-rN]`, frais réels AfriBaPay capturés sur payin, payout et remboursements — non refacturés : supportés par la marge HARVESTS, rendus visibles au back-office —, back-office `/admin/payments` listant payins, payouts et remboursements avec statuts, tentatives, coûts réels et soldes de float par pays, relances manuelles protégées et tableau « Mobile money » dans `AdminAnalytics`, puis audit des tests existants — déjà couverts — et script de vérification sandbox réexécutable, dry-run par défaut avec refus de la production) ; les journaux correspondants ont été retirés de Day.md comme d'habitude. **Bloc AfriBaPay archivé : les simulations sandbox et la recette bout en bout restent à exécuter par l'utilisateur.** Jour 87 clos et archivé : dette bloquante avant le B2B soldée — `Order.deliveryFee` déclaré, `Transporter.updatePerformanceStats` réécrit sur `Order` (modèle `Delivery` inexistant), service d'abonnements consommateur fantôme retiré (`Subscription` reste le modèle SaaS vendeur), liste des gros fichiers frontend régénérée. Jour 88 clos et archivé : socle multi-établissements — modèles `Organization` et `Establishment` créés et reliés à `User`, référence `Order.establishment` facultative ajoutée (périmètre des commandes, adresses et factures) ; aucun service, contrôleur ni interface modifié.
-
 --- Plan d'intégration de l'offre d'approvisionnement professionnel (prototype alpha) ---
 Analyse du prototype https://harvests-alpha.vercel.app et note de décision chiffrée : docs/HARVESTS_Integration_Prototype_Alpha.pdf. Numérotation reprise à la suite du Jour 86 du bloc AfriBaPay (les anciens Jours 75-100 ont été décalés de +12 ; le PDF référence l'ancienne numérotation). Deux scénarios : **rapide** (12 jours — 87, 88, 89, 90, 93, 94, 95, 96, 97, 100, 107, 109) pour une démonstration commerciale ; **complet** (26 jours — 87 à 112) pour une version facturable. Les jours marqués « complet » seul se sautent dans le scénario rapide ; la numérotation n'est pas compressée pour autant.
 
-Jour 89 — Membres, droits et sélecteur d'établissement (à faire · rapide + complet)
-Modèle `Membership` avec rôles `owner` / `orders` / `invoices` / `read`, middlewares d'autorisation par établissement, en-tête `X-Establishment-Id` côté API, sélecteur dans la navigation et mémorisation du choix. Réutiliser `User.subscriptionFeatures.b2bAccess`, qui existe déjà mais n'est appliqué nulle part, comme garde-fou d'accès à l'offre B2B.
+**Décision (02/12/2026) — un compte professionnel = un seul établissement.** L'option « plusieurs mini-comptes / plusieurs établissements » est retirée du périmètre : pas de multiplication d'établissements, pas de sélecteur, pas de droits délégués. Le socle créé au Jour 88 (`Organization`, `Establishment`, `Order.establishment`) reste dans le code, inutilisé et non exposé (ni API, ni interface), pour un futur lointain ; ne le brancher que sur une nouvelle décision explicite.
+
+Jour 89 — Accès B2B : un seul établissement par compte (à faire · rapide + complet)
+Appliquer `User.subscriptionFeatures.b2bAccess`, présent mais inutilisé, comme garde-fou d'accès à l'offre B2B. Aucun modèle `Membership`, aucun middleware par établissement, aucun en-tête `X-Establishment-Id`, aucun sélecteur dans la navigation : ces éléments sont reportés sine die avec le socle multi-établissements du Jour 88 (code conservé en réserve, non public).
 
 Jour 90 — Produit B2B : unité de vente, minimum, provenance (à faire · rapide + complet)
 Étendre `Product` : unité de vente normalisée (`kg`, `botte`, `cagette`, `pièce`) avec facteur de conversion, réactivation de `minimumOrderQuantity` (présent mais neutralisé), provenance structurée (zone, localité, distance) au lieu du seul lien `producer`. Reprendre l'affichage du prototype : prix à l'unité de vente et minimum indiqué sur la fiche.
@@ -17,7 +16,7 @@ Jour 92 — Saisonnalité : saisie et affichage (à faire · complet)
 Écran vendeur/admin pour déclarer les saisons et les substitutions ; calendrier sur la fiche produit et badge de disponibilité dans le marché. Prévoir l'alerte de fin de saison qui déclenche la proposition de substitution.
 
 Jour 93 — Programme d'approvisionnement : modèles (à faire · rapide + complet)
-Créer `SupplyProgram` (établissement, nom, rythme, jours, créneau, adresse, statut `active` / `paused` / `cancelled`), `SupplyProgramLine` (produit, quantité, unité, prix de référence) et `DeliveryOccurrence` (date, statut, contenu figé au cut-off, clé d'idempotence programme + date). Ne pas réutiliser `Subscription` : c'est un abonnement SaaS vendeur, sans lien avec l'approvisionnement.
+Créer `SupplyProgram` (établissement unique du compte, nom, rythme, jours, créneau, adresse, statut `active` / `paused` / `cancelled`), `SupplyProgramLine` (produit, quantité, unité, prix de référence) et `DeliveryOccurrence` (date, statut, contenu figé au cut-off, clé d'idempotence programme + date). Ne pas réutiliser `Subscription` : c'est un abonnement SaaS vendeur, sans lien avec l'approvisionnement.
 
 Jour 94 — Heure limite, génération et rappels (à faire · rapide + complet)
 Générer les occurrences à partir des programmes (rythme + jours), geler le contenu à 18h00 la veille, envoyer un rappel à 16h00. Le dépôt n'a aucun ordonnanceur : ajouter un worker planifié (script `node` + cron système ou tâche hébergée) avec verrou d'idempotence et journal d'exécution.
@@ -47,7 +46,7 @@ Jour 102 — Écarts : avoir et remplacement (à faire · complet)
 Workflow `open` / `review` / `accepted` / `rejected` / `resolved`, impact sur la facture du mois (avoir) ou remplacement à la livraison suivante, notification au fournisseur. Le statut `disputed` existe déjà mais sans aucun traitement derrière.
 
 Jour 103 — Facture mensuelle : agrégation (à faire · complet)
-Créer `Invoice` (établissement, période, lignes issues de plusieurs commandes, HT/TVA/TTC, échéance, statut `draft` / `issued` / `paid` / `overdue` / `void`, numérotation). Il n'existe aujourd'hui qu'un `invoiceNumber` par commande : la facture consolidée n'existe pas.
+Créer `Invoice` (établissement unique du compte, période, lignes issues de plusieurs commandes, HT/TVA/TTC, échéance, statut `draft` / `issued` / `paid` / `overdue` / `void`, numérotation). Il n'existe aujourd'hui qu'un `invoiceNumber` par commande : la facture consolidée n'existe pas.
 
 Jour 104 — Facture mensuelle : PDF et avoirs (à faire · complet)
 Étendre `services/invoiceService.js`, aujourd'hui mono-commande, pour produire la facture de période avec ventilation TVA, déduction des avoirs et mentions légales. Génération à la clôture du mois et téléchargement depuis l'espace client.
@@ -56,7 +55,7 @@ Jour 105 — Encaissement par virement (à faire · complet)
 `Payment.method` n'accepte que `cash` et `paypal`. Ajouter le virement (référence, date de valeur, rapprochement), les statuts de règlement et l'écran de suivi. Wave et Orange Money sont couverts par le bloc AfriBaPay (Jours 75-86) : ce jour ne traite que le virement, adapté aux encaissements des établissements.
 
 Jour 106 — Relances et impayés (à faire · complet)
-Échéances à 15 ou 30 jours, plafond par établissement (`Restaurateur.paymentPreferences.creditLimit` existe déjà), relances automatiques, blocage des nouvelles livraisons au-delà du plafond. Sans cela, le crédit devient un risque non maîtrisé.
+Échéances à 15 ou 30 jours, plafond par compte (`Restaurateur.paymentPreferences.creditLimit` existe déjà), relances automatiques, blocage des nouvelles livraisons au-delà du plafond. Sans cela, le crédit devient un risque non maîtrisé.
 
 Jour 107 — Tableau de bord client B2B (à faire · rapide + complet)
 Prochaines livraisons, contenu de la prochaine caisse, bouton « ajuster », état du cut-off. Compléter ou remplacer `RestaurateurDashboardNew`, qui est aujourd'hui un tableau de bord de vendeur de plats.
@@ -74,4 +73,4 @@ Jour 111 — Version anglaise du périmètre B2B (à faire · complet)
 Nouveau namespace `b2b` (fr + en-GB) dans `frontend/src/locales`, imports et `NAMESPACES` dans `src/utils/i18n.js`, vocabulaire figé du glossaire (`Processor`, `Carrier`), montants en `FCFA`, dates au format en-GB. `npm run build` et `npm run lint` doivent passer les contrôles de parité, de glossaire et de qualité.
 
 Jour 112 — Recette de bout en bout (à faire · complet)
-Rejouer le parcours complet avec un compte de test : inscription → programme → ajustement avant et après cut-off → livraison → écart de poids → avoir → facture mensuelle → règlement. Vérifier les droits par rôle, les notifications et les cas limites (programme en pause, occurrence sautée, produit hors saison).
+Rejouer le parcours complet avec un compte de test : inscription → programme → ajustement avant et après cut-off → livraison → écart de poids → avoir → facture mensuelle → règlement. Vérifier le garde-fou d'accès B2B (compte avec et sans accès), les notifications et les cas limites (programme en pause, occurrence sautée, produit hors saison).

@@ -2,9 +2,12 @@ const mongoose = require("mongoose");
 
 /**
  * Jour 88 — établissement : périmètre des commandes, des adresses et des
- * factures d'un client professionnel. Un même User peut en posséder plusieurs
- * via une seule Organization. Les rôles fins (owner/orders/invoices/read)
- * arrivent au Jour 89 avec `Membership`.
+ * factures d'un client professionnel.
+ *
+ * Décision (02/12/2026) : un compte = un seul établissement, pas de
+ * mini-comptes. Ce schéma reste en réserve, inutilisé et non exposé (ni API,
+ * ni interface, ni `Membership`, ni en-tête X-Establishment-Id) pour un futur
+ * lointain. Ne le brancher que sur une nouvelle décision explicite.
  */
 const contactSchema = new mongoose.Schema(
 	{
@@ -61,9 +64,10 @@ const establishmentSchema = new mongoose.Schema(
 			index: true,
 		},
 
-		// Compte principal de l'établissement (choix de l'inscription). La
-		// cohérence avec Organization.owner et les accès délégués seront imposés
-		// au Jour 89 par Membership (rôles owner/orders/invoices/read).
+		// Compte principal de l'établissement (choix de l'inscription).
+		// Décision (02/12/2026) : pas d'accès délégués ni de Membership.
+		// Intention pour un futur branchement : `user` et `Organization.owner`
+		// désigneraient le même compte (ObjectId aujourd'hui indépendants).
 		user: {
 			type: mongoose.Schema.Types.ObjectId,
 			ref: "User",
@@ -102,7 +106,8 @@ const establishmentSchema = new mongoose.Schema(
 			default: [],
 		},
 
-		// Une facture distincte par établissement (Jour 103).
+		// Facturation du compte (Jour 103) : un compte = un établissement,
+		// donc une seule facture mensuelle par compte.
 		separateInvoicing: {
 			type: Boolean,
 			default: false,
