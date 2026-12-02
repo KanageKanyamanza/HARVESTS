@@ -11,6 +11,14 @@ const authMiddleware = require("../controllers/auth/authMiddleware");
 
 const router = express.Router();
 
+// Jour 89 — la commande d'approvisionnement est aussi exposée par cette route
+// générique : un restaurateur doit y passer le même garde que sur
+// /restaurateurs/me/orders. Les consommateurs gardent leur parcours habituel.
+const b2bGuardForRestaurateur = (req, res, next) =>
+	req.user?.userType === "restaurateur"
+		? authMiddleware.requireB2bAccess(req, res, next)
+		: next();
+
 // Toutes les routes nécessitent une authentification
 router.use(authMiddleware.protect);
 
@@ -193,7 +201,7 @@ router.use(authMiddleware.requireVerification);
  *       400:
  *         $ref: '#/components/responses/ValidationError'
  */
-router.post("/", orderController.createOrder);
+router.post("/", b2bGuardForRestaurateur, orderController.createOrder);
 
 // Ces routes sont maintenant définies avant requireVerification
 

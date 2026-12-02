@@ -132,6 +132,7 @@
     "account_disabled": "Your account has been deactivated",
     "account_suspended_temp": "Your account is temporarily suspended",
     "forbidden_action": "You do not have permission to perform this action",
+    "b2b_access_required": "Your plan does not include professional procurement. Upgrade your plan to access it.",
     "verification_required": "This feature requires email verification",
     "verification_required_action": "This action requires email verification",
     "verification_suggestion": "Verify your email to unlock this feature",

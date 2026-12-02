@@ -3,8 +3,8 @@ Analyse du prototype https://harvests-alpha.vercel.app et note de décision chif
 
 **Décision (02/12/2026) — un compte professionnel = un seul établissement.** L'option « plusieurs mini-comptes / plusieurs établissements » est retirée du périmètre : pas de multiplication d'établissements, pas de sélecteur, pas de droits délégués. Le socle créé au Jour 88 (`Organization`, `Establishment`, `Order.establishment`) reste dans le code, inutilisé et non exposé (ni API, ni interface), pour un futur lointain ; ne le brancher que sur une nouvelle décision explicite.
 
-Jour 89 — Accès B2B : un seul établissement par compte (à faire · rapide + complet)
-Appliquer `User.subscriptionFeatures.b2bAccess`, présent mais inutilisé, comme garde-fou d'accès à l'offre B2B. Aucun modèle `Membership`, aucun middleware par établissement, aucun en-tête `X-Establishment-Id`, aucun sélecteur dans la navigation : ces éléments sont reportés sine die avec le socle multi-établissements du Jour 88 (code conservé en réserve, non public).
+Jour 89 — Accès B2B : un seul établissement par compte (clos · rapide + complet)
+`User.subscriptionFeatures.b2bAccess` appliqué comme garde-fou : plans standard (`medium`) et premium (`priority`) autorisés, gratuit (`limited`) refusé avec message traduit fr/en ; comptes de test restaurateur exemptés. Garde sur les routes B2B restaurateur et sur POST `/api/v1/orders` pour les restaurateurs, défense aussi au niveau des services de commande ; `b2bAccess` remis à `limited` à la résiliation/expiration (post-save et `Subscription.expireOverdue`). Aucun `Membership`, aucun `X-Establishment-Id`, aucun sélecteur : socle du Jour 88 toujours dormant.
 
 Jour 90 — Produit B2B : unité de vente, minimum, provenance (à faire · rapide + complet)
 Étendre `Product` : unité de vente normalisée (`kg`, `botte`, `cagette`, `pièce`) avec facteur de conversion, réactivation de `minimumOrderQuantity` (présent mais neutralisé), provenance structurée (zone, localité, distance) au lieu du seul lien `producer`. Reprendre l'affichage du prototype : prix à l'unité de vente et minimum indiqué sur la fiche.

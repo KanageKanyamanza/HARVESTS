@@ -3,6 +3,7 @@ const { promisify } = require("util");
 const User = require("../../models/User");
 const catchAsync = require("../../utils/catchAsync");
 const AppError = require("../../utils/appError");
+const { hasB2bAccess } = require("../../utils/b2bAccess");
 
 /**
  * Middleware de protection des routes
@@ -138,6 +139,21 @@ exports.restrictTo = (...userTypes) => {
 		}
 		next();
 	};
+};
+
+/**
+ * Jour 89 — garde-fou de l'offre B2B (un seul établissement par compte).
+ * Les plans standard et premium passent ; le plan gratuit reçoit un 403
+ * traduit. Les comptes de test sont exemptés (recettes à venir).
+ */
+exports.requireB2bAccess = (req, res, next) => {
+	if (!req.user) {
+		return next(new AppError("auth.not_logged_in", 401));
+	}
+	if (!hasB2bAccess(req.user)) {
+		return next(new AppError("auth.b2b_access_required", 403));
+	}
+	next();
 };
 
 /**

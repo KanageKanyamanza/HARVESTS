@@ -262,7 +262,8 @@ exports.cancelOrder = catchAsync(async (req, res, next) => {
 		const cancelledOrder = await orderService.cancelOrder(
 			order,
 			req.user._id,
-			reason
+			reason,
+			req.user
 		);
 
 		// Prévenir le client, le vendeur et le livreur : le vendeur ne doit pas préparer pour rien

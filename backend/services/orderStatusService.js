@@ -1,4 +1,5 @@
 const AppError = require('../utils/appError');
+const { hasB2bAccess } = require('../utils/b2bAccess');
 const { ensureSegmentsForOrder, updateOrderStatusFromSegments } = require('../utils/orderSegments');
 
 // Statuts d'article définitifs : jamais réécrits par la clôture d'un segment.
@@ -177,6 +178,14 @@ async function updateOrderStatus(order, status, user, options = {}) {
   
   // Vérifier si l'utilisateur est le buyer
   const isBuyer = buyerId && buyerId === user._id.toString();
+
+  // Jour 89 : le buyer restaurateur d'une commande d'approvisionnement ne
+  // peut pas changer son statut sans le garde B2B, quelle que soit la route
+  // (générique ou /restaurateurs/me). Le vendeur restaurateur, lui, conserve
+  // son parcours historique de vente de plats.
+  if (isBuyer && user.userType === 'restaurateur' && !hasB2bAccess(user)) {
+    throw new AppError('auth.b2b_access_required', 403);
+  }
   
   // Si l'utilisateur est un seller type ET qu'il est effectivement le seller (pas seulement le buyer)
   if (sellerTypes.includes(userType) && !isBuyer) {

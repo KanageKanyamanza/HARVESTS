@@ -288,16 +288,9 @@ exports.getAllSubscriptions = catchAsync(async (req, res, next) => {
 	} = req.query;
 
 	// Mise à jour automatique des abonnements expirés avant la requête
+	// (réinitialise aussi b2bAccess : updateMany contourne les hooks post-save)
 	const now = new Date();
-	await Subscription.updateMany(
-		{
-			status: "active",
-			endDate: { $lt: now },
-		},
-		{
-			$set: { status: "expired" },
-		}
-	);
+	await Subscription.expireOverdue(now);
 
 	const query = {};
 
@@ -370,16 +363,9 @@ exports.getAllSubscriptions = catchAsync(async (req, res, next) => {
 // Obtenir les statistiques des souscriptions (admin)
 exports.getSubscriptionStats = catchAsync(async (req, res, next) => {
 	// Mise à jour automatique des abonnements expirés avant les stats
+	// (réinitialise aussi b2bAccess : updateMany contourne les hooks post-save)
 	const now = new Date();
-	await Subscription.updateMany(
-		{
-			status: "active",
-			endDate: { $lt: now },
-		},
-		{
-			$set: { status: "expired" },
-		}
-	);
+	await Subscription.expireOverdue(now);
 
 	const stats = {
 		total: await Subscription.countDocuments(),

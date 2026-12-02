@@ -120,30 +120,41 @@ subscriptionSchema.pre("save", function (next) {
 	next();
 });
 
-// Middleware post-save pour mettre à jour les fonctionnalités de l'utilisateur
-subscriptionSchema.post("save", async function (doc) {
-	if (doc.status === "active") {
-		const User = mongoose.model("User");
-		const plans = doc.constructor.getAvailablePlans();
-		const plan = plans[doc.planId];
+// Jour 89 — post-save : recopie les fonctionnalités du plan actif et retire
+// l'accès B2B dès que l'abonnement n'est plus actif (résiliation ou expiration
+// par `save()`). Sans ce retour à `limited`, un ex-plan standard garderait
+// l'accès indéfiniment. Fonction nommée pour être testable sans base.
+async function syncUserFeatures(doc) {
+	const User = mongoose.model("User");
 
-		if (plan && plan.features) {
-			await User.findByIdAndUpdate(doc.user, {
-				$set: {
-					"subscriptionFeatures.planId": doc.planId,
-					"subscriptionFeatures.maxProducts": plan.features.maxProducts,
-					"subscriptionFeatures.maxWeeklyOrders": plan.features.maxWeeklyOrders,
-					"subscriptionFeatures.trustBadge": plan.features.trustBadge,
-					"subscriptionFeatures.trustBadgeType":
-						plan.features.trustBadgeType || "none",
-					"subscriptionFeatures.b2bAccess": plan.features.b2bAccess,
-					"subscriptionFeatures.supportLevel": plan.features.support,
-					"subscriptionFeatures.storeType": plan.features.storePage,
-				},
-			});
-		}
+	if (doc.status !== "active") {
+		await User.findByIdAndUpdate(doc.user, {
+			$set: { "subscriptionFeatures.b2bAccess": "limited" },
+		});
+		return;
 	}
-});
+
+	const plans = doc.constructor.getAvailablePlans();
+	const plan = plans[doc.planId];
+
+	if (plan && plan.features) {
+		await User.findByIdAndUpdate(doc.user, {
+			$set: {
+				"subscriptionFeatures.planId": doc.planId,
+				"subscriptionFeatures.maxProducts": plan.features.maxProducts,
+				"subscriptionFeatures.maxWeeklyOrders": plan.features.maxWeeklyOrders,
+				"subscriptionFeatures.trustBadge": plan.features.trustBadge,
+				"subscriptionFeatures.trustBadgeType":
+					plan.features.trustBadgeType || "none",
+				"subscriptionFeatures.b2bAccess": plan.features.b2bAccess,
+				"subscriptionFeatures.supportLevel": plan.features.support,
+				"subscriptionFeatures.storeType": plan.features.storePage,
+			},
+		});
+	}
+}
+
+subscriptionSchema.post("save", syncUserFeatures);
 
 // Méthode statique pour obtenir les plans disponibles
 subscriptionSchema.statics.getAvailablePlans = function () {
@@ -201,6 +212,46 @@ subscriptionSchema.statics.getAvailablePlans = function () {
 	};
 };
 
+// Jour 89 — expiration en masse : updateMany contourne les hooks post-save,
+// donc on réinitialise explicitement l'accès B2B des utilisateurs touchés.
+// Même effet que syncUserFeatures pour un abonnement non actif.
+subscriptionSchema.statics.expireOverdue = async function (now = new Date()) {
+	const expiredSubs = await this.find({
+		status: "active",
+		endDate: { $lt: now },
+	}).select("user");
+
+	if (expiredSubs.length === 0) {
+		return { modifiedCount: 0 };
+	}
+
+	const userIds = expiredSubs
+		.map((sub) => sub.user)
+		.filter(Boolean);
+
+	const result = await this.updateMany(
+		{
+			status: "active",
+			endDate: { $lt: now },
+		},
+		{
+			$set: { status: "expired" },
+		}
+	);
+
+	if (userIds.length > 0) {
+		const User = mongoose.model("User");
+		await User.updateMany(
+			{ _id: { $in: userIds } },
+			{ $set: { "subscriptionFeatures.b2bAccess": "limited" } }
+		);
+	}
+
+	return result;
+};
+
 const Subscription = mongoose.model("Subscription", subscriptionSchema);
+
+Subscription.syncUserFeatures = syncUserFeatures;
 
 module.exports = Subscription;

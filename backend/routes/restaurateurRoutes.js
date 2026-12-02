@@ -12,6 +12,11 @@ const { uploadLimiter, fileTypeValidation, fileSizeValidation } = require('../mi
 
 const router = express.Router();
 
+// Jour 89 — garde-fou de l'offre B2B (plans standard/premium, comptes de test
+// exemptés). Posé uniquement sur les routes d'approvisionnement : le tableau
+// de bord historique de vente de plats reste inchangé.
+const b2bGuard = authMiddleware.requireB2bAccess;
+
 /**
  * @swagger
  * /api/v1/restaurateurs:
@@ -140,8 +145,8 @@ router.get('/me/sales-analytics', restaurateurController.getSalesAnalytics);
 router.get('/me/revenue-analytics', restaurateurController.getRevenueAnalytics);
 router.get('/me/restaurant-info', restaurateurController.getRestaurantInfo);
 router.get('/me/operating-hours', restaurateurController.getOperatingHours);
-router.get('/me/procurement-needs', restaurateurController.getProcurementNeeds);
-router.get('/me/preferred-suppliers', restaurateurController.getPreferredSuppliers);
+router.get('/me/procurement-needs', b2bGuard, restaurateurController.getProcurementNeeds);
+router.get('/me/preferred-suppliers', b2bGuard, restaurateurController.getPreferredSuppliers);
 router.get('/me/certifications', restaurateurController.getMyCertifications);
 router.get('/me/kitchen-equipment', restaurateurController.getKitchenEquipment);
 router.get('/me/storage-capacity', restaurateurController.getStorageCapacity);
@@ -149,24 +154,25 @@ router.get('/me/orders', restaurateurController.getMyOrders);
 router.get('/me/orders/:orderId', restaurateurController.getMyOrder);
 router.patch('/me/orders/:orderId/status', restaurateurController.updateOrderStatus);
 router.get('/me/orders/:orderId/tracking', restaurateurController.trackOrder);
-router.get('/me/contracts', restaurateurController.getContracts);
-router.get('/me/contracts/:contractId', restaurateurController.getContract);
-router.get('/me/payment-preferences', restaurateurController.getPaymentPreferences);
-router.get('/me/delivery-preferences', restaurateurController.getDeliveryPreferences);
+router.get('/me/contracts', b2bGuard, restaurateurController.getContracts);
+router.get('/me/contracts/:contractId', b2bGuard, restaurateurController.getContract);
+router.get('/me/payment-preferences', b2bGuard, restaurateurController.getPaymentPreferences);
+router.get('/me/delivery-preferences', b2bGuard, restaurateurController.getDeliveryPreferences);
 router.get('/me/reviews', restaurateurController.getMyReviews);
 router.get('/me/stats', restaurateurController.getMyStats);
-router.get('/me/purchase-analytics', restaurateurController.getPurchaseAnalytics);
-router.get('/me/supplier-performance', restaurateurController.getSupplierPerformance);
-router.get('/me/menu-planning', restaurateurController.getMenuPlanning);
-router.get('/me/procurement-forecasts', restaurateurController.getProcurementForecasts);
-router.get('/me/additional-services', restaurateurController.getAdditionalServices);
+router.get('/me/purchase-analytics', b2bGuard, restaurateurController.getPurchaseAnalytics);
+router.get('/me/supplier-performance', b2bGuard, restaurateurController.getSupplierPerformance);
+router.get('/me/menu-planning', b2bGuard, restaurateurController.getMenuPlanning);
+router.get('/me/procurement-forecasts', b2bGuard, restaurateurController.getProcurementForecasts);
+router.get('/me/additional-services', b2bGuard, restaurateurController.getAdditionalServices);
 router.get('/me/documents', restaurateurController.getMyDocuments);
 router.get('/me/notifications', restaurateurController.getNotifications);
-router.get('/me/stock-alerts', restaurateurController.getStockAlerts);
+router.get('/me/stock-alerts', b2bGuard, restaurateurController.getStockAlerts);
 
 // Routes pour découvrir les fournisseurs (producteurs et transformateurs)
 // Connexion optionnelle : le sandbox dépend du visiteur connecté.
 router.use('/suppliers', authMiddleware.isLoggedIn);
+router.use('/suppliers', authMiddleware.requireB2bAccess);
 router.get('/suppliers/discover', restaurateurController.discoverSuppliers);
 router.get('/suppliers/search', restaurateurController.searchSuppliers);
 router.get('/suppliers/:supplierId', restaurateurController.getSupplierDetails);
@@ -203,19 +209,19 @@ router.patch('/me/restaurant-info', restaurateurController.updateRestaurantInfo)
 // Gestion des horaires d'ouverture
 router.patch('/me/operating-hours', restaurateurController.updateOperatingHours);
 
-// Gestion des besoins d'approvisionnement
-router.post('/me/procurement-needs', restaurateurController.addProcurementNeed);
+// Gestion des besoins d'approvisionnement (offre B2B)
+router.post('/me/procurement-needs', b2bGuard, restaurateurController.addProcurementNeed);
 
 router.route('/me/procurement-needs/:needId')
-  .patch(restaurateurController.updateProcurementNeed)
-  .delete(restaurateurController.removeProcurementNeed);
+  .patch(b2bGuard, restaurateurController.updateProcurementNeed)
+  .delete(b2bGuard, restaurateurController.removeProcurementNeed);
 
-// Gestion des fournisseurs préférés
-router.post('/me/preferred-suppliers', restaurateurController.addPreferredSupplier);
+// Gestion des fournisseurs préférés (offre B2B)
+router.post('/me/preferred-suppliers', b2bGuard, restaurateurController.addPreferredSupplier);
 
 router.route('/me/preferred-suppliers/:supplierId')
-  .patch(restaurateurController.updateSupplierRating)
-  .delete(restaurateurController.removePreferredSupplier);
+  .patch(b2bGuard, restaurateurController.updateSupplierRating)
+  .delete(b2bGuard, restaurateurController.removePreferredSupplier);
 
 // Gestion des certifications
 router.post(
@@ -241,25 +247,25 @@ router.route('/me/kitchen-equipment/:equipmentId')
 // Gestion de la capacité de stockage
 router.patch('/me/storage-capacity', restaurateurController.updateStorageCapacity);
 
-// Gestion des commandes d'approvisionnement
-router.post('/me/orders', restaurateurController.createOrder);
+// Gestion des commandes d'approvisionnement (offre B2B)
+router.post('/me/orders', b2bGuard, restaurateurController.createOrder);
 
 router.route('/me/orders/:orderId')
-  .patch(restaurateurController.updateOrder)
-  .delete(restaurateurController.cancelOrder);
+  .patch(b2bGuard, restaurateurController.updateOrder)
+  .delete(b2bGuard, restaurateurController.cancelOrder);
 
-// Gestion des contrats avec fournisseurs
-router.post('/me/contracts', restaurateurController.createContract);
+// Gestion des contrats avec fournisseurs (offre B2B)
+router.post('/me/contracts', b2bGuard, restaurateurController.createContract);
 
 router.route('/me/contracts/:contractId')
-  .patch(restaurateurController.updateContract)
-  .delete(restaurateurController.terminateContract);
+  .patch(b2bGuard, restaurateurController.updateContract)
+  .delete(b2bGuard, restaurateurController.terminateContract);
 
-// Gestion des préférences de paiement
-router.patch('/me/payment-preferences', restaurateurController.updatePaymentPreferences);
+// Gestion des préférences de paiement (offre B2B)
+router.patch('/me/payment-preferences', b2bGuard, restaurateurController.updatePaymentPreferences);
 
-// Gestion des préférences de livraison
-router.patch('/me/delivery-preferences', restaurateurController.updateDeliveryPreferences);
+// Gestion des préférences de livraison (offre B2B)
+router.patch('/me/delivery-preferences', b2bGuard, restaurateurController.updateDeliveryPreferences);
 
 // Évaluations et avis
 router.post('/me/reviews', restaurateurController.createReview);
@@ -269,17 +275,17 @@ router.route('/me/reviews/:reviewId')
   .delete(restaurateurController.deleteMyReview);
 
 // Planification des menus et prévisions
-router.post('/me/menu-planning', restaurateurController.createMenuPlan);
+router.post('/me/menu-planning', b2bGuard, restaurateurController.createMenuPlan);
 
 router.route('/me/menu-planning/:planId')
-  .patch(restaurateurController.updateMenuPlan)
-  .delete(restaurateurController.deleteMenuPlan);
+  .patch(b2bGuard, restaurateurController.updateMenuPlan)
+  .delete(b2bGuard, restaurateurController.deleteMenuPlan);
 
-// Gestion des prévisions d'approvisionnement
-router.post('/me/procurement-forecasts', restaurateurController.createProcurementForecast);
+// Gestion des prévisions d'approvisionnement (offre B2B)
+router.post('/me/procurement-forecasts', b2bGuard, restaurateurController.createProcurementForecast);
 
-// Services additionnels
-router.patch('/me/additional-services', restaurateurController.updateAdditionalServices);
+// Services additionnels (offre B2B)
+router.patch('/me/additional-services', b2bGuard, restaurateurController.updateAdditionalServices);
 
 // Documents légaux
 router.post(
@@ -294,12 +300,12 @@ router.post(
 // Notifications et alertes
 router.patch('/me/notifications', restaurateurController.markNotificationsAsRead);
 
-// Alertes de stock et approvisionnement
-router.post('/me/stock-alerts', restaurateurController.createStockAlert);
+// Alertes de stock et approvisionnement (offre B2B)
+router.post('/me/stock-alerts', b2bGuard, restaurateurController.createStockAlert);
 
 router.route('/me/stock-alerts/:alertId')
-  .patch(restaurateurController.updateStockAlert)
-  .delete(restaurateurController.deleteStockAlert);
+  .patch(b2bGuard, restaurateurController.updateStockAlert)
+  .delete(b2bGuard, restaurateurController.deleteStockAlert);
 
 // Routes publiques pour profils individuels (MUST be after /me/*)
 router.get('/dishes/:dishId', authMiddleware.isLoggedIn, restaurateurController.getDishDetail);

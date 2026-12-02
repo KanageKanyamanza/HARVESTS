@@ -3,6 +3,7 @@ const AppError = require("../utils/appError");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const { toPlainText } = require("../utils/localization");
+const { hasB2bAccess } = require("../utils/b2bAccess");
 const {
 	createSegmentsFromItems,
 	ensureSegmentsForOrder,
@@ -345,6 +346,13 @@ function formatOrder(order, userId, userType) {
 
 // Créer une commande complète
 async function createOrder(orderData, user) {
+	// Jour 89 : la commande d'approvisionnement d'un restaurateur est soumise
+	// au même garde que la route /restaurateurs/me/orders, y compris quand elle
+	// passe par la route générique POST /api/v1/orders (contournement fermé).
+	if (user?.userType === "restaurateur" && !hasB2bAccess(user)) {
+		throw new AppError("auth.b2b_access_required", 403);
+	}
+
 	const deliveryService = require("./deliveryService");
 	const { processedItems, sellerInfoMap } = await processOrderItems(
 		orderData.items,
@@ -482,7 +490,18 @@ async function createOrder(orderData, user) {
 }
 
 // Annuler une commande
-async function cancelOrder(order, userId, reason) {
+async function cancelOrder(order, userId, reason, user = null) {
+	// Jour 89 : le buyer restaurateur ne peut pas annuler une commande B2B
+	// sans garde, même via la route générique PATCH /api/v1/orders/:id/cancel.
+	const buyerId = order.buyer?._id || order.buyer;
+	if (
+		user?.userType === "restaurateur" &&
+		!hasB2bAccess(user) &&
+		String(buyerId) === String(userId)
+	) {
+		throw new AppError("auth.b2b_access_required", 403);
+	}
+
 	const {
 		ensureSegmentsForOrder,
 		updateOrderStatusFromSegments,
