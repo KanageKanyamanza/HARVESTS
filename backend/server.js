@@ -244,6 +244,20 @@ mongoose
 		} catch (err) {
 			console.warn("⚠️ Worker /status AfriBaPay non démarré:", err.message);
 		}
+
+		// Jour 89 (audit) : expiration effective des abonnements. Sans ce job,
+		// `b2bAccess` n'était révoqué qu'à l'ouverture des écrans admin.
+		try {
+			const {
+				startSubscriptionExpiryService,
+			} = require("./services/subscriptionExpiryService");
+			startSubscriptionExpiryService();
+		} catch (err) {
+			console.warn(
+				"⚠️ Job d'expiration des abonnements non démarré:",
+				err.message,
+			);
+		}
 	})
 	.catch((err) => {
 		console.error("❌ Erreur de connexion à la base de données:", err);

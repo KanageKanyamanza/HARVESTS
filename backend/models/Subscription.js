@@ -88,11 +88,19 @@ subscriptionSchema.index({ planId: 1, status: 1 });
 subscriptionSchema.index({ endDate: 1 });
 subscriptionSchema.index({ nextBillingDate: 1 });
 
-// Méthode pour calculer la date de fin
-subscriptionSchema.methods.calculateEndDate = function () {
-	const start = this.startDate || new Date();
+// Méthode pour calculer la date de fin.
+// Audit Jour 89 : la référence par défaut est `startDate`, mais jamais dans le
+// passé — un renouvellement après échéance produisait sinon une date de fin
+// passée, qui révoquait l'accès B2B d'un paiement pourtant renouvelé. Pour un
+// renouvellement anticipé, l'appelant passe explicitement la fin courante
+// (`calculateEndDate(endDate)`) afin de prolonger la période en cours.
+subscriptionSchema.methods.calculateEndDate = function (from = null) {
+	const now = new Date();
+	const start = this.startDate ? new Date(this.startDate) : null;
+	const reference = from ? new Date(from) : start || now;
+	const base = reference.getTime() > now.getTime() ? reference : now;
 	const months = this.billingPeriod === "annual" ? 12 : 1;
-	const endDate = new Date(start);
+	const endDate = new Date(base);
 	endDate.setMonth(endDate.getMonth() + months);
 	return endDate;
 };
@@ -102,9 +110,14 @@ subscriptionSchema.methods.calculateNextBillingDate = function () {
 	if (!this.autoRenew || this.status !== "active") {
 		return null;
 	}
-	const lastBilling = this.nextBillingDate || this.startDate || new Date();
+	const now = new Date();
+	const lastBilling = new Date(
+		this.nextBillingDate || this.startDate || now
+	);
+	const base =
+		lastBilling.getTime() > now.getTime() ? lastBilling : now;
 	const months = this.billingPeriod === "annual" ? 12 : 1;
-	const nextDate = new Date(lastBilling);
+	const nextDate = new Date(base);
 	nextDate.setMonth(nextDate.getMonth() + months);
 	return nextDate;
 };
@@ -127,7 +140,13 @@ subscriptionSchema.pre("save", function (next) {
 async function syncUserFeatures(doc) {
 	const User = mongoose.model("User");
 
-	if (doc.status !== "active") {
+	// Jour 89 (audit) : un abonnement encore marqué `active` mais dont la date
+	// de fin est dépassée ne doit pas re-grantir l'accès B2B à l'occasion d'une
+	// sauvegarde quelconque (renouvellement automatique, métadonnées…).
+	const expiredByDate =
+		doc.endDate && new Date(doc.endDate).getTime() < Date.now();
+
+	if (doc.status !== "active" || expiredByDate) {
 		await User.findByIdAndUpdate(doc.user, {
 			$set: { "subscriptionFeatures.b2bAccess": "limited" },
 		});

@@ -231,8 +231,16 @@ exports.renewSubscription = catchAsync(async (req, res, next) => {
 		return next(new AppError("subscription.not_active", 400));
 	}
 
-	// Calculer la nouvelle date de fin
-	subscription.endDate = subscription.calculateEndDate();
+	// Calculer la nouvelle date de fin. Audit Jour 89 : période encore en cours
+	// → on la prolonge ; période échue → on repart de maintenant (la méthode
+	// refuse toute référence passée).
+	const now = new Date();
+	const currentEnd = subscription.endDate
+		? new Date(subscription.endDate)
+		: null;
+	const renewalBase =
+		currentEnd && currentEnd.getTime() > now.getTime() ? currentEnd : null;
+	subscription.endDate = subscription.calculateEndDate(renewalBase);
 	subscription.nextBillingDate = subscription.calculateNextBillingDate();
 
 	await subscription.save();
