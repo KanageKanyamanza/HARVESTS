@@ -1,7 +1,15 @@
+const { getSaleUnitInfo } = require("../../utils/productSaleUnit");
+
 /**
  * Ajoute les virtuals au schéma Product
  */
 function addProductVirtuals(productSchema) {
+  // Jour 90 : exposé au format JSON (toJSON.virtuals déjà actif) pour que la
+  // fiche produit affiche le prix à l'unité de vente sans recalcul côté client.
+  productSchema.virtual('saleUnitInfo').get(function() {
+    return getSaleUnitInfo(this);
+  });
+
   productSchema.virtual('isInStock').get(function() {
     if (this.hasVariants) {
       return this.variants.some(variant => 

@@ -5,6 +5,11 @@ const Product = require("../models/Product");
 const { toPlainText } = require("../utils/localization");
 const { hasB2bAccess } = require("../utils/b2bAccess");
 const {
+	getSaleUnitInfo,
+	checkMinimumOrderQuantity,
+	weightKgForQuantity,
+} = require("../utils/productSaleUnit");
+const {
 	createSegmentsFromItems,
 	ensureSegmentsForOrder,
 	updateOrderStatusFromSegments,
@@ -57,6 +62,18 @@ async function processOrderItems(items) {
 			throw new Error(`Produit ${item.productId} non disponible`);
 		}
 
+		// Jour 90 : le minimum est exprimé dans l'unité de vente du produit.
+		const saleUnitInfo = getSaleUnitInfo(product);
+		const minimumCheck = checkMinimumOrderQuantity(product, item.quantity);
+		if (!minimumCheck.ok) {
+			throw new AppError("order.min_order_quantity", 400, {
+				productId: product._id,
+				quantity: minimumCheck.quantity,
+				minimum: minimumCheck.minimum,
+				unit: minimumCheck.unit,
+			});
+		}
+
 		let availableQuantity, unitPrice;
 
 		if (product.hasVariants && item.variantId) {
@@ -102,10 +119,17 @@ async function processOrderItems(items) {
 		}
 
 		const weightData = product.shipping?.weight;
-		const normalizedWeight = {
-			value: Number(weightData?.value) > 0 ? Number(weightData.value) : 1,
-			unit: weightData?.unit || product.shipping?.weightUnit || "kg",
-		};
+		// Jour 90 : une unité de vente déclarée porte son poids réel (le champ
+		// `shipping.weight` n'existe pas dans le schéma Product). Les produits
+		// historiques gardent le repli 1 kg.
+		// `weight.value` est le poids d'UNE unité : le virtual `totalWeight`
+		// multiplie ensuite par la quantité (orderVirtuals.js:3-13).
+		const normalizedWeight = saleUnitInfo.hasSaleUnit
+			? { value: weightKgForQuantity(product, 1), unit: "kg" }
+			: {
+					value: Number(weightData?.value) > 0 ? Number(weightData.value) : 1,
+					unit: weightData?.unit || product.shipping?.weightUnit || "kg",
+				};
 
 		const productName =
 			product.name && typeof product.name === "object" ?
@@ -135,6 +159,9 @@ async function processOrderItems(items) {
 				producer: product.producer,
 				transformer: product.transformer,
 				restaurateur: product.restaurateur,
+				// Jour 90 : l'unité de vente est figée dans la commande, pour
+				// que la facture et le contrôle de poids ne la réinventent pas.
+				unit: saleUnitInfo.unit,
 			},
 			seller: sellerObjectId,
 			quantity: item.quantity,

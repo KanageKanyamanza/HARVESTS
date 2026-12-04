@@ -4,6 +4,7 @@ import { FiShoppingCart, FiHeart, FiShare2, FiPlus, FiMinus, FiCheckCircle } fro
 
 const ProductActions = ({
   quantity,
+  minQuantity = 1,
   onQuantityChange,
   onAddToCart,
   onToggleFavorite,
@@ -19,7 +20,7 @@ const ProductActions = ({
         <div className="inline-flex items-center border border-gray-200 rounded-full bg-gray-50 overflow-hidden">
           <button
             type="button"
-            onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+            onClick={() => onQuantityChange(Math.max(minQuantity, quantity - 1))}
             className="flex h-10 w-10 items-center justify-center hover:bg-gray-200 text-gray-600 transition-colors"
             aria-label={t('productDetail.decreaseQuantity')}
           >

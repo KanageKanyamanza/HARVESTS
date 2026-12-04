@@ -145,8 +145,13 @@ async function updateProducerProduct(productId, producerId, updateData) {
 		"variants",
 		"images",
 		"inventory",
+		"unit",
 		"minimumOrderQuantity",
 		"maximumOrderQuantity",
+		// Jour 90 — unité de vente, conversion et provenance
+		"saleUnit",
+		"conversionFactor",
+		"provenance",
 	];
 
 	const filteredBody = {};

@@ -21,7 +21,8 @@ async function createProduct(producerId, productData) {
   const {
     name, description, shortDescription, category, subcategory,
     tags, price, compareAtPrice, stock, minimumOrderQuantity,
-    maximumOrderQuantity, unit, currency, status, images
+    maximumOrderQuantity, unit, currency, status, images,
+    saleUnit, conversionFactor, provenance
   } = productData;
 
   if (!name || !description || !category || !price || stock === undefined) {
@@ -57,6 +58,10 @@ async function createProduct(producerId, productData) {
     minimumOrderQuantity: minimumOrderQuantity !== undefined ? minimumOrderQuantity : 0,
     maximumOrderQuantity: maximumOrderQuantity || undefined,
     unit: unit || 'unité',
+    // Jour 90 — unité de vente normalisée (facultative, compatibilité ascendante)
+    saleUnit: saleUnit || undefined,
+    conversionFactor: conversionFactor !== undefined ? conversionFactor : undefined,
+    provenance: provenance || undefined,
     currency: currency || 'XOF',
     // Jamais "approved" à la création : validation admin obligatoire
     status: resolveCreateStatus(status),

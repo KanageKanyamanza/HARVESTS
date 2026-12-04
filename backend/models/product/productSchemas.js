@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { SALE_UNITS } = require("../../utils/productSaleUnit");
 
 // Schéma pour les variantes de produits
 const variantSchema = new mongoose.Schema({
@@ -225,10 +226,58 @@ const productSchema = new mongoose.Schema(
 			},
 		],
 
-		// Unité de mesure
+		// Unité de mesure historique (texte libre). Jour 90 : les nouveaux
+		// produits B2B déclarent `saleUnit` ; `unit` reste lisible sans migration.
 		unit: {
 			type: String,
 			default: "unité",
+		},
+
+		// Jour 90 — unité de vente normalisée et facteur de conversion.
+		// `conversionFactor` = poids net en kg d'UNE unité de vente.
+		// Facultatifs : aucun produit existant n'est invalidé.
+		saleUnit: {
+			type: String,
+			enum: SALE_UNITS,
+		},
+
+		conversionFactor: {
+			type: Number,
+			validate: {
+				validator: function (value) {
+					return (
+						value === undefined ||
+						value === null ||
+						(Number.isFinite(value) && value > 0)
+					);
+				},
+				message: "validation.conversion_factor_invalid",
+			},
+		},
+
+		// Jour 90 — provenance structurée, en complément du lien `producer`
+		// (qui reste la fiche du vendeur et son adresse).
+		provenance: {
+			zone: {
+				type: String,
+				trim: true,
+				maxlength: [120, "validation.provenance_zone_invalid"],
+			},
+			locality: {
+				type: String,
+				trim: true,
+				maxlength: [120, "validation.provenance_locality_invalid"],
+			},
+			distanceKm: {
+				type: Number,
+				min: [0, "validation.provenance_distance_negative"],
+				validate: {
+					validator: function (value) {
+						return value === undefined || value === null || Number.isFinite(value);
+					},
+					message: "validation.provenance_distance_negative",
+				},
+			},
 		},
 
 		// Prix et variantes
@@ -320,10 +369,19 @@ const productSchema = new mongoose.Schema(
 			},
 		},
 
-		// Commande minimum (désactivé - les clients peuvent commander n'importe quelle quantité)
+		// Jour 90 — commande minimum réactivée : 0 = pas de contrainte
+		// (compatibilité des produits existants), sinon quantité minimale
+		// exprimée dans l'unité de vente et appliquée à la création de commande.
 		minimumOrderQuantity: {
 			type: Number,
 			default: 0,
+			min: [0, "validation.min_order_quantity_negative"],
+			validate: {
+				// Sans cela, `Infinity` passait le `min` puis était ramené à 0
+				// par l'utilitaire : le minimum était désactivé en silence.
+				validator: Number.isFinite,
+				message: "validation.min_order_quantity_invalid",
+			},
 		},
 
 		maximumOrderQuantity: {

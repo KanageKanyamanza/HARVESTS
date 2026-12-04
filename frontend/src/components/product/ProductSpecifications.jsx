@@ -9,6 +9,7 @@ import {
 } from "react-icons/fi";
 import {
 	formatUnit,
+	getSaleUnitInfo,
 	getCategoryLabel,
 	getVendorName,
 	formatVendorAddress,
@@ -22,6 +23,7 @@ const ProductSpecifications = ({ product, producer, user, statusConfig }) => {
 		user &&
 		(user.userType === "admin" ||
 			(product.producer && product.producer._id === user._id));
+	const saleInfo = getSaleUnitInfo(product);
 
 	return (
 		<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
@@ -42,7 +44,19 @@ const ProductSpecifications = ({ product, producer, user, statusConfig }) => {
 						<InfoRow label={t("productDetail.subcategory")} value={product.subcategory} />
 					)}
 					{product.price && (
-						<InfoRow label={t("productDetail.price")} value={formatPrice(product.price)} />
+						<InfoRow
+							label={t("productDetail.price")}
+							value={`${formatPrice(product.price)} / ${formatUnit(1, saleInfo.unit)}`}
+						/>
+					)}
+					{saleInfo.hasSaleUnit && saleInfo.unit !== "kg" && (
+						<InfoRow
+							label={t("productDetail.conversionFactor")}
+							value={t("productDetail.unitWeight", {
+								unit: formatUnit(1, saleInfo.unit),
+								weight: saleInfo.conversionFactorKg,
+							})}
+						/>
 					)}
 					{product.compareAtPrice && (
 						<InfoRow
@@ -51,13 +65,13 @@ const ProductSpecifications = ({ product, producer, user, statusConfig }) => {
 							className="line-through text-gray-500"
 						/>
 					)}
-					{product.minimumOrderQuantity > 0 && (
+					{saleInfo.minimumOrderQuantity > 0 && (
 						<InfoRow
 							label={t("productDetail.minQuantity")}
-							value={`${product.minimumOrderQuantity} ${formatUnit(
-								product.minimumOrderQuantity,
-								product.unit
-							)}`}
+							value={t("productDetail.minimumOrder", {
+								quantity: saleInfo.minimumOrderQuantity,
+								unit: formatUnit(saleInfo.minimumOrderQuantity, saleInfo.unit),
+							})}
 						/>
 					)}
 					{product.maximumOrderQuantity > 0 && (
@@ -65,9 +79,28 @@ const ProductSpecifications = ({ product, producer, user, statusConfig }) => {
 							label={t("productDetail.maxQuantity")}
 							value={`${product.maximumOrderQuantity} ${formatUnit(
 								product.maximumOrderQuantity,
-								product.unit
+								saleInfo.unit
 							)}`}
 						/>
+					)}
+					{(product.provenance?.zone ||
+						product.provenance?.locality ||
+						product.provenance?.distanceKm !== undefined) && (
+						<div className="pt-1 space-y-1">
+							<dt className="text-gray-600 block text-sm">{t("productDetail.provenance")}</dt>
+							{product.provenance.zone && (
+								<InfoRow label={t("productDetail.provenanceZone")} value={product.provenance.zone} />
+							)}
+							{product.provenance.locality && (
+								<InfoRow label={t("productDetail.provenanceLocality")} value={product.provenance.locality} />
+							)}
+							{product.provenance.distanceKm !== undefined && (
+								<InfoRow
+									label={t("productDetail.provenanceDistanceLabel")}
+									value={t("productDetail.provenanceDistance", { km: product.provenance.distanceKm })}
+								/>
+							)}
+						</div>
 					)}
 					{product.tags?.length > 0 && (
 						<div className="pt-1">

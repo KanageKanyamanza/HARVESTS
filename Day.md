@@ -1,12 +1,9 @@
 --- Plan d'intégration de l'offre d'approvisionnement professionnel (prototype alpha) ---
 Analyse du prototype https://harvests-alpha.vercel.app et note de décision chiffrée : docs/HARVESTS_Integration_Prototype_Alpha.pdf. Numérotation reprise à la suite du Jour 86 du bloc AfriBaPay (les anciens Jours 75-100 ont été décalés de +12 ; le PDF référence l'ancienne numérotation). Deux scénarios : **rapide** (12 jours — 87, 88, 90, 93, 94, 95, 96, 97, 100, 107, 109) pour une démonstration commerciale ; **complet** (26 jours — 87 à 112) pour une version facturable. Les jours marqués « complet » seul se sautent dans le scénario rapide ; la numérotation n'est pas compressée pour autant.
 
-**Jours clos dans ce bloc :** le Jour 89 (02/12/2026) — garde-fou d'accès B2B, audit 03/12/2026 (expiration effective du retrait d'accès, renouvellement après échéance).
+**Jours clos dans ce bloc :** les Jours 89 (02/12/2026) — garde-fou d'accès B2B, audit 03/12/2026 (expiration effective du retrait d'accès, renouvellement après échéance) — et 90 (04/12/2026) — unité de vente B2B avec facteur de conversion, minimum de commande appliqué, provenance structurée et fiche produit affichant prix à l'unité et minimum.
 
 **Décision (02/12/2026) — un compte professionnel = un seul établissement.** L'option « plusieurs mini-comptes / plusieurs établissements » est retirée du périmètre : pas de multiplication d'établissements, pas de sélecteur, pas de droits délégués. Le socle créé au Jour 88 (`Organization`, `Establishment`, `Order.establishment`) reste dans le code, inutilisé et non exposé (ni API, ni interface), pour un futur lointain ; ne le brancher que sur une nouvelle décision explicite.
-
-Jour 90 — Produit B2B : unité de vente, minimum, provenance (à faire · rapide + complet)
-Étendre `Product` : unité de vente normalisée (`kg`, `botte`, `cagette`, `pièce`) avec facteur de conversion, réactivation de `minimumOrderQuantity` (présent mais neutralisé), provenance structurée (zone, localité, distance) au lieu du seul lien `producer`. Reprendre l'affichage du prototype : prix à l'unité de vente et minimum indiqué sur la fiche.
 
 Jour 91 — Calendrier saisonnier : modèle (à faire · complet)
 Créer `Seasonality` (produit, mois de disponibilité, état `pleine saison` / `toute l'année` / `fin de saison` / `hors saison`) et la table de substitutions (produit proposé, écart de prix). Aucun champ saisonnier n'existe dans `product/` : tout est à créer.

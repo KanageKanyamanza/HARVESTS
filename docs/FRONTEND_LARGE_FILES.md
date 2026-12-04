@@ -25,11 +25,11 @@ Liste des fichiers de `frontend/src` qui dépassent 500 lignes et qui pourraient
 | **620** | `src/pages/dashboard/producer/EditProduct.jsx` | Page | 🟡 Moyenne |
 | **620** | `src/pages/dashboard/transformer/products/EditProduct.jsx` | Page | 🟡 Moyenne |
 | **614** | `src/pages/BlogPage.jsx` | Page | 🟡 Moyenne |
+| **610** | `src/pages/ProductDetail.jsx` | Page | 🟡 Moyenne |
 | **603** | `src/components/layout/Header.jsx` | Composant | 🟡 Moyenne |
 | **599** | `src/components/checkout/CheckoutSteps.jsx` | Composant | 🟡 Moyenne |
 | **589** | `src/pages/admin/AdminAnalytics.jsx` | Page Admin | 🟡 Moyenne |
 | **571** | `src/pages/Producers.jsx` | Page | 🟡 Moyenne |
-| **543** | `src/pages/ProductDetail.jsx` | Page | 🟡 Moyenne |
 | **528** | `src/pages/admin/AdminProducts.jsx` | Page Admin | 🟡 Moyenne |
 | **524** | `src/pages/dashboard/producer/AddProduct.jsx` | Page | 🟡 Moyenne |
 | **524** | `src/pages/dashboard/transformer/products/AddProduct.jsx` | Page | 🟡 Moyenne |

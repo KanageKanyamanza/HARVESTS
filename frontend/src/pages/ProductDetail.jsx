@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import PublicDetailSkeleton from "../components/common/PublicDetailSkeleton";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,12 @@ import SimpleReviewForm from "../components/reviews/SimpleReviewForm";
 import StarRating from "../components/reviews/StarRating";
 import ProductSpecifications from "../components/product/ProductSpecifications";
 import { toPlainText } from "../utils/textHelpers";
-import { getCategoryLabel, getStatusConfig, normalizeUnit } from "../utils/productUtils";
+import {
+	getCategoryLabel,
+	getStatusConfig,
+	formatUnit,
+	getSaleUnitInfo,
+} from "../utils/productUtils";
 import { formatPrice } from "../utils/currencyUtils";
 import {
 	FiArrowLeft,
@@ -67,6 +72,13 @@ const ProductDetail = () => {
 	const [activeTab, setActiveTab] = useState("description");
 	const [showAddedToCart, setShowAddedToCart] = useState(false);
 	const [showReviewForm, setShowReviewForm] = useState(false);
+
+	// Jour 90 : la quantité proposée démarre au minimum de commande du produit.
+	const saleInfo = getSaleUnitInfo(product);
+	const minOrderQuantity = Math.max(1, saleInfo.minimumOrderQuantity || 1);
+	useEffect(() => {
+		setQuantity(minOrderQuantity);
+	}, [product?._id, minOrderQuantity]);
 
 	const handleAddToCart = () => {
 		if (product) {
@@ -336,15 +348,37 @@ const ProductDetail = () => {
 								)}
 							</div>
 
-							{/* Prix */}
+							{/* Prix — Jour 90 : affiché à l'unité de vente */}
 							<div className="py-3 border-t border-gray-100">
 								<span className="text-2xl sm:text-3xl font-extrabold text-[#1A5514]">
 									{formatPrice(product.price, product.currency)}
 								</span>
 								<span className="text-sm text-gray-500 ml-1.5">
-									/ {normalizeUnit(product.unit)}
+									/ {formatUnit(1, saleInfo.unit)}
 								</span>
 							</div>
+
+							{(saleInfo.minimumOrderQuantity > 0 ||
+								(saleInfo.hasSaleUnit && saleInfo.unit !== "kg")) && (
+								<div className="flex flex-wrap items-center gap-2 pb-3">
+									{saleInfo.minimumOrderQuantity > 0 && (
+										<span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800">
+											{t("productDetail.minimumOrder", {
+												quantity: saleInfo.minimumOrderQuantity,
+												unit: formatUnit(saleInfo.minimumOrderQuantity, saleInfo.unit),
+											})}
+										</span>
+									)}
+									{saleInfo.hasSaleUnit && saleInfo.unit !== "kg" && (
+										<span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800">
+											{t("productDetail.unitWeight", {
+												unit: formatUnit(1, saleInfo.unit),
+												weight: saleInfo.conversionFactorKg,
+											})}
+										</span>
+									)}
+								</div>
+							)}
 
 							{/* Description courte */}
 							<div className="border-t border-gray-100 pt-4">
@@ -353,6 +387,27 @@ const ProductDetail = () => {
 									{productDescription}
 								</p>
 							</div>
+
+							{(product.provenance?.zone ||
+								product.provenance?.locality ||
+								product.provenance?.distanceKm !== undefined) && (
+								<div className="border-t border-gray-100 pt-3 mt-3 text-xs text-gray-600 flex flex-wrap gap-1.5">
+									<span className="font-bold">{t("productDetail.provenance")}</span>
+									<span>
+										{[
+											product.provenance.zone,
+											product.provenance.locality,
+											product.provenance.distanceKm !== undefined
+												? t("productDetail.provenanceDistance", {
+														km: product.provenance.distanceKm,
+													})
+												: null,
+										]
+											.filter(Boolean)
+											.join(" · ")}
+									</span>
+								</div>
+							)}
 						</div>
 					</div>
 
@@ -361,7 +416,18 @@ const ProductDetail = () => {
 						<div className="hidden lg:block bg-white border border-emerald-100/80 rounded-2xl p-5 shadow-agri-card sticky top-24">
 							<div className="text-2xl font-extrabold text-[#161D14] mb-1">
 								{formatPrice(product.price, product.currency)}
+								<span className="text-sm font-medium text-gray-500 ml-1">
+									/ {formatUnit(1, saleInfo.unit)}
+								</span>
 							</div>
+							{saleInfo.minimumOrderQuantity > 0 && (
+								<div className="text-xs text-gray-600 mb-2">
+									{t("productDetail.minimumOrder", {
+										quantity: saleInfo.minimumOrderQuantity,
+										unit: formatUnit(saleInfo.minimumOrderQuantity, saleInfo.unit),
+									})}
+								</div>
+							)}
 
 							<div className="text-sm mb-4 flex items-center gap-1.5">
 								<FiPackage className="h-4 w-4 text-[#1A5514]" />
@@ -370,6 +436,7 @@ const ProductDetail = () => {
 
 							<ProductActions
 								quantity={quantity}
+								minQuantity={minOrderQuantity}
 								onQuantityChange={setQuantity}
 								onAddToCart={handleAddToCart}
 								onToggleFavorite={handleToggleFavorite}
@@ -511,7 +578,7 @@ const ProductDetail = () => {
 						</button>
 						<div className="flex items-center border border-gray-200 rounded-full bg-gray-50 overflow-hidden shrink-0">
 							<button
-								onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+								onClick={() => setQuantity((q) => Math.max(minOrderQuantity, q - 1))}
 								className="h-12 w-9 flex items-center justify-center text-gray-600 text-lg font-bold"
 							>
 								−

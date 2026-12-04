@@ -9,11 +9,48 @@ export const normalizeUnit = (unit) => {
 		unit: "unité",
 		bunch: "botte",
 		bag: "sac",
-		box: "caisse",
+		// Jour 90 : `cagette` est l'unité normalisée (alias `box`/`caisse`).
+		box: "cagette",
+		caisse: "cagette",
+		piece: "pièce",
+		pieces: "pièce",
 		pièces: "pièce",
 		tonnes: "tonne",
 	};
 	return unitMap[unit.toLowerCase()] || unit;
+};
+
+// Jour 90 — informations d'unité de vente. Le backend expose `saleUnitInfo`
+// (virtual) ; le repli couvre les produits mis en cache ou renvoyés par une
+// ancienne réponse d'API, sans casser les produits historiques.
+export const getSaleUnitInfo = (product) => {
+	const info = product?.saleUnitInfo;
+	if (info && typeof info === "object") {
+		return {
+			unit: info.unit || normalizeUnit(product?.unit),
+			conversionFactorKg:
+				Number.isFinite(Number(info.conversionFactorKg)) && Number(info.conversionFactorKg) > 0
+					? Number(info.conversionFactorKg)
+					: 1,
+			minimumOrderQuantity:
+				Number.isFinite(Number(info.minimumOrderQuantity)) && Number(info.minimumOrderQuantity) >= 0
+					? Number(info.minimumOrderQuantity)
+					: 0,
+			hasSaleUnit: Boolean(info.hasSaleUnit),
+		};
+	}
+	return {
+		unit: normalizeUnit(product?.unit),
+		conversionFactorKg:
+			Number.isFinite(Number(product?.conversionFactor)) && Number(product?.conversionFactor) > 0
+				? Number(product?.conversionFactor)
+				: 1,
+		minimumOrderQuantity:
+			Number.isFinite(Number(product?.minimumOrderQuantity)) && Number(product?.minimumOrderQuantity) >= 0
+				? Number(product?.minimumOrderQuantity)
+				: 0,
+		hasSaleUnit: false,
+	};
 };
 
 // Fonction utilitaire pour formater l'unité avec pluriel approprié

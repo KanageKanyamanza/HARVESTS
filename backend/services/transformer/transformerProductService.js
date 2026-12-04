@@ -52,6 +52,10 @@ async function createProduct(transformerId, productData) {
 		minimumOrderQuantity,
 		maximumOrderQuantity,
 		unit,
+		// Jour 90 — unité de vente, conversion et provenance
+		saleUnit,
+		conversionFactor,
+		provenance,
 		status,
 		images,
 		currency,
@@ -93,6 +97,9 @@ async function createProduct(transformerId, productData) {
 			minimumOrderQuantity !== undefined ? minimumOrderQuantity : 0,
 		maximumOrderQuantity: maximumOrderQuantity || undefined,
 		unit: unit || "unité",
+		saleUnit: saleUnit || undefined,
+		conversionFactor: conversionFactor !== undefined ? conversionFactor : undefined,
+		provenance: provenance || undefined,
 		currency: currency || "XOF",
 		// Jamais "approved" à la création : validation admin obligatoire
 		status: resolveCreateStatus(status),
@@ -108,8 +115,8 @@ async function createProduct(transformerId, productData) {
 		userType: "transformer",
 	};
 
-	// Note: currency et unit ne sont pas stockés dans le modèle Product
-	// Ils peuvent être utilisés pour des calculs ou affichage mais ne sont pas persistés
+	// Jour 90 : currency, unit et les champs B2B sont bien persistés par le
+	// modèle Product (l'ancien commentaire était faux).
 
 	const product = await Product.create(productDataToCreate);
 
