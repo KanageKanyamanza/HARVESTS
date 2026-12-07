@@ -709,7 +709,15 @@
     "glossary_target_maxlength": "Translation cannot exceed 300 characters",
     "glossary_flags_invalid": "Invalid regex flags (allowed: g, i, m, s, u, y)",
     "glossary_note_maxlength": "Note cannot exceed 300 characters",
-    "glossary_regex_invalid": "Invalid regular expression: {{value}}"
+    "glossary_regex_invalid": "Invalid regular expression: {{value}}",
+    "seasonality_product_required": "Seasonality product is required",
+    "availability_month_invalid": "Each availability month must be an integer between 1 and 12",
+    "availability_months_invalid": "Availability months must be integers between 1 and 12",
+    "seasonality_status_invalid": "Invalid season status",
+    "substitution_product_required": "Substitute product is required",
+    "price_difference_invalid": "Price difference must be a whole amount in FCFA",
+    "substitution_self_invalid": "A product cannot substitute itself",
+    "substitution_duplicate": "A substitute product can only appear once"
   },
   "errors": {
     "server_error": "Internal server error",

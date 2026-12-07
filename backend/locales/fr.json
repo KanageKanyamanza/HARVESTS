@@ -709,7 +709,15 @@
     "glossary_target_maxlength": "La traduction ne peut pas dépasser 300 caractères",
     "glossary_flags_invalid": "Flags regex invalides (autorisés : g, i, m, s, u, y)",
     "glossary_note_maxlength": "La note ne peut pas dépasser 300 caractères",
-    "glossary_regex_invalid": "Expression régulière invalide : {{value}}"
+    "glossary_regex_invalid": "Expression régulière invalide : {{value}}",
+    "seasonality_product_required": "Le produit du calendrier saisonnier est requis",
+    "availability_month_invalid": "Chaque mois de disponibilité doit être un entier entre 1 et 12",
+    "availability_months_invalid": "Les mois de disponibilité doivent être des entiers entre 1 et 12",
+    "seasonality_status_invalid": "État de saison invalide",
+    "substitution_product_required": "Le produit de substitution est requis",
+    "price_difference_invalid": "L'écart de prix doit être un montant entier en FCFA",
+    "substitution_self_invalid": "Un produit ne peut pas se substituer à lui-même",
+    "substitution_duplicate": "Un produit de substitution ne peut apparaître qu'une fois"
   },
   "errors": {
     "server_error": "Erreur serveur interne",
