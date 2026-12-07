@@ -146,9 +146,10 @@ const ProductsSection = () => {
       setLoading(true);
       setError(null);
 
-      // On affiche 12 produits. Priorité aux produits certifiés BIO ; si
-      // pas assez de BIO disponibles, on complète avec les autres produits.
-      const DISPLAY_COUNT = 12;
+      // On affiche 10 produits (2 rangées de 5). Priorité aux produits
+      // certifiés BIO ; si pas assez de BIO disponibles, on complète avec les
+      // autres produits.
+      const DISPLAY_COUNT = 10;
       const bioResponse = await productService.getProducts({ limit: DISPLAY_COUNT, sort: 'newest', isBio: 'true' });
       const bioFetched = bioResponse?.data?.data?.products || bioResponse?.data?.products || [];
 
@@ -207,7 +208,7 @@ const ProductsSection = () => {
       setIsLocal(finalIsLocal);
     } catch (err) {
       console.error('Erreur lors du chargement des produits:', err);
-      setProducts(sortAgriFirst(fallbackProducts).slice(0, 12));
+      setProducts(sortAgriFirst(fallbackProducts).slice(0, 10));
     } finally {
       setLoading(false);
     }
@@ -244,7 +245,7 @@ const ProductsSection = () => {
         </Link>
       </div>
 
-      {/* Contenu - Grille 4 colonnes parfaitement cadrée dans l'écran */}
+      {/* Contenu - Grille 5 colonnes parfaitement cadrée dans l'écran */}
       {loading ? (
         <div className="flex justify-center items-center py-10">
           <LoadingSpinner />
@@ -260,7 +261,7 @@ const ProductsSection = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
           {products.map((product) => (
             <div key={product._id} className="w-full">
               <ProductCard product={product} />
