@@ -17,6 +17,7 @@ import ReviewList from "../components/reviews/ReviewList";
 import SimpleReviewForm from "../components/reviews/SimpleReviewForm";
 import StarRating from "../components/reviews/StarRating";
 import ProductSpecifications from "../components/product/ProductSpecifications";
+import SeasonalityInfo from "../components/product/SeasonalityInfo";
 import { toPlainText } from "../utils/textHelpers";
 import {
 	getCategoryLabel,
@@ -494,12 +495,15 @@ const ProductDetail = () => {
 							</p>
 						)}
 						{activeTab === "specifications" && (
-							<ProductSpecifications
-								product={product}
-								producer={producer}
-								user={user}
-								statusConfig={statusConfig}
-							/>
+							<>
+								<ProductSpecifications
+									product={product}
+									producer={producer}
+									user={user}
+									statusConfig={statusConfig}
+								/>
+								<SeasonalityInfo seasonality={product.seasonality} />
+							</>
 						)}
 						{activeTab === "reviews" && (
 							<div className="space-y-6">

@@ -88,3 +88,27 @@ exports.getPendingProducts = catchAsync(async (req, res, next) => {
   }
 });
 
+// Saisonnalité d'un produit, côté admin (Jour 92)
+exports.getProductSeasonality = catchAsync(async (req, res, next) => {
+  try {
+    const Product = require('../../models/Product');
+    const exists = await Product.exists({ _id: req.params.id });
+    if (!exists) throw new AppError('product.not_found', 404);
+    const seasonalityService = require('../../services/product/seasonalityService');
+    const seasonality = await seasonalityService.getSeasonalityForProduct(req.params.id);
+    res.status(200).json({ status: 'success', data: { seasonality } });
+  } catch (error) {
+    return next(AppError.from(error, 404));
+  }
+});
+
+exports.updateProductSeasonality = catchAsync(async (req, res, next) => {
+  try {
+    const seasonalityService = require('../../services/product/seasonalityService');
+    const seasonality = await seasonalityService.upsertSeasonality(req.params.id, req.body, req.user);
+    res.status(200).json({ status: 'success', data: { seasonality } });
+  } catch (error) {
+    return next(AppError.from(error, 400));
+  }
+});
+

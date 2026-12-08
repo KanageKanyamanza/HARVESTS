@@ -1797,5 +1797,32 @@
         "institutional": "Institutional"
       }
     }
+  },
+  "seasonality": {
+    "title": "Product seasonality",
+    "help": "Declare the months the product is available and the products that can replace it at the end of the season.",
+    "statusLabel": "Season status",
+    "monthsLabel": "Availability months",
+    "substitutionsLabel": "Substitute products",
+    "substitutionsHelp": "No substitution declared.",
+    "addSubstitution": "Add a substitution",
+    "remove": "Remove",
+    "productLabel": "Proposed product",
+    "chooseProduct": "Choose a product",
+    "priceDifference": "Price difference (FCFA)",
+    "save": "Save seasonality",
+    "saving": "Saving…",
+    "saved": "Seasonality saved",
+    "loading": "Loading seasonality…",
+    "loadError": "Unable to load seasonality",
+    "saveError": "Unable to save seasonality",
+    "calendarTitle": "Availability calendar",
+    "substitutionProposal": "End of season: proposed products",
+    "status": {
+      "peak": "Peak season",
+      "year_round": "Year-round",
+      "end_of_season": "End of season",
+      "out_of_season": "Out of season"
+    }
   }
 }

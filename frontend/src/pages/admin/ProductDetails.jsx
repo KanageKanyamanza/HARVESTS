@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { adminService } from "../../services/adminService";
 import { toPlainText } from "../../utils/textHelpers";
+import SeasonalityEditor from "../../components/product/SeasonalityEditor";
 
 const ProductDetails = () => {
 	const { id } = useParams();
@@ -420,6 +421,9 @@ const ProductDetails = () => {
 									{formatDate(product.createdAt)}
 								</p>
 							</div>
+						</div>
+						<div className="mt-6">
+							<SeasonalityEditor productId={product._id} mode="admin" />
 						</div>
 					</div>
 				</div>

@@ -144,6 +144,31 @@ exports.updateStock = catchAsync(async (req, res, next) => {
   }
 });
 
+// Saisonnalité d'un de mes produits (Jour 92)
+exports.getMyProductSeasonality = catchAsync(async (req, res, next) => {
+  try {
+    const seasonalityService = require('../../services/product/seasonalityService');
+    await seasonalityService.assertCanEdit(req.params.id, req.user);
+    const seasonality = await seasonalityService.getSeasonalityForProduct(req.params.id);
+
+    res.status(200).json({ status: 'success', data: { seasonality } });
+  } catch (error) {
+    return next(AppError.from(error, 404));
+  }
+});
+
+// Enregistrer la saisonnalité d'un de mes produits (Jour 92)
+exports.updateMyProductSeasonality = catchAsync(async (req, res, next) => {
+  try {
+    const seasonalityService = require('../../services/product/seasonalityService');
+    const seasonality = await seasonalityService.upsertSeasonality(req.params.id, req.body, req.user);
+
+    res.status(200).json({ status: 'success', data: { seasonality } });
+  } catch (error) {
+    return next(AppError.from(error, 400));
+  }
+});
+
 // Statistiques de mes produits
 exports.getMyProductStats = catchAsync(async (req, res, next) => {
   try {

@@ -10,6 +10,7 @@ import {
 	FiCheck,
 } from "react-icons/fi";
 import { Leaf } from "lucide-react";
+import { seasonalityBadgeClass } from "../../utils/seasonalityUtils";
 import { useCart } from "../../contexts/CartContext";
 import { reviewService } from "../../services";
 import {
@@ -257,6 +258,15 @@ const ProductCard = ({ product, viewMode = "grid" }) => {
 							<span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 text-[9px] font-extrabold text-white bg-[#1A5514] rounded-md shadow-sm">
 								<Leaf className="w-2.5 h-2.5 mr-1 text-emerald-400 shrink-0" />
 								{t("products.card.bioBadgeFull")}
+							</span>
+						)}
+						{product.seasonality?.status && (
+							<span
+								className={`inline-flex items-center whitespace-nowrap px-1.5 py-0.5 text-[9px] font-extrabold rounded-md border ${seasonalityBadgeClass(
+									product.seasonality.status
+								)}`}
+							>
+								{t(`seasonality.status.${product.seasonality.status}`)}
 							</span>
 						)}
 					</div>

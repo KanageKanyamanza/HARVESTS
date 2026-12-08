@@ -31,12 +31,16 @@ module.exports = {
   deleteVariant: productProducerController.deleteVariant,
   updateStock: productProducerController.updateStock,
   getMyProductStats: productProducerController.getMyProductStats,
+  getMyProductSeasonality: productProducerController.getMyProductSeasonality,
+  updateMyProductSeasonality: productProducerController.updateMyProductSeasonality,
   
   // Admin routes
   approveProduct: productAdminController.approveProduct,
   rejectProduct: productAdminController.rejectProduct,
   featureProduct: productAdminController.featureProduct,
   unfeatureProduct: productAdminController.unfeatureProduct,
-  getPendingProducts: productAdminController.getPendingProducts
+  getPendingProducts: productAdminController.getPendingProducts,
+  getProductSeasonality: productAdminController.getProductSeasonality,
+  updateProductSeasonality: productAdminController.updateProductSeasonality
 };
 

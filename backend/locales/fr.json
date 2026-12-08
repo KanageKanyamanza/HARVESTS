@@ -188,6 +188,7 @@
     "updated": "Produit mis à jour avec succès",
     "deleted": "Produit supprimé avec succès",
     "not_found": "Produit non trouvé",
+    "forbidden": "Vous ne pouvez pas modifier ce produit",
     "out_of_stock": "Produit en rupture de stock",
     "insufficient_stock": "Stock insuffisant",
     "variant_not_found": "Variante non trouvée",

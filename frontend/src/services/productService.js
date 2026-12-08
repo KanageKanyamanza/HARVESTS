@@ -7,6 +7,12 @@ export const productService = {
   
   // Obtenir un produit par ID
   getProduct: (id) => apiRequest.get(`/products/${id}`),
+
+  // Saisonnalité (Jour 92)
+  getMyProductSeasonality: (id) => apiRequest.get(`/products/my/${id}/seasonality`),
+  updateMyProductSeasonality: (id, data) => apiRequest.put(`/products/my/${id}/seasonality`, data),
+  getProductSeasonality: (id) => apiRequest.get(`/products/${id}/seasonality`),
+  updateProductSeasonality: (id, data) => apiRequest.put(`/products/${id}/seasonality`, data),
   
   // Rechercher des produits
   searchProducts: (query, params = {}) => apiRequest.get('/products/search', { 

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import DataValue from "../../../components/common/DataValue";
 import { getOtherLang } from "../../../utils/bilingualField";
 import ModularDashboardLayout from "../../../components/layout/ModularDashboardLayout";
+import SeasonalityEditor from "../../../components/product/SeasonalityEditor";
 import CloudinaryImage from "../../../components/common/CloudinaryImage";
 import ProductImageUpload from "../../../components/common/ProductImageUpload";
 import {
@@ -609,6 +610,9 @@ const EditProduct = () => {
 									</div>
 								</div>
 							</div>
+						</div>
+						<div className="mt-6">
+							<SeasonalityEditor productId={product._id} mode="producer" />
 						</div>
 					</form>
 				)}

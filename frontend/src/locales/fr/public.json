@@ -1797,5 +1797,32 @@
         "institutional": "Institutionnel"
       }
     }
+  },
+  "seasonality": {
+    "title": "Saisonnalité du produit",
+    "help": "Déclarez les mois où le produit est disponible et les produits qui peuvent le remplacer en fin de saison.",
+    "statusLabel": "État de saison",
+    "monthsLabel": "Mois de disponibilité",
+    "substitutionsLabel": "Produits de substitution",
+    "substitutionsHelp": "Aucune substitution déclarée.",
+    "addSubstitution": "Ajouter une substitution",
+    "remove": "Retirer",
+    "productLabel": "Produit proposé",
+    "chooseProduct": "Choisir un produit",
+    "priceDifference": "Écart de prix (FCFA)",
+    "save": "Enregistrer la saisonnalité",
+    "saving": "Enregistrement…",
+    "saved": "Saisonnalité enregistrée",
+    "loading": "Chargement de la saisonnalité…",
+    "loadError": "Impossible de charger la saisonnalité",
+    "saveError": "Impossible d'enregistrer la saisonnalité",
+    "calendarTitle": "Calendrier de disponibilité",
+    "substitutionProposal": "Fin de saison : produits proposés",
+    "status": {
+      "peak": "Pleine saison",
+      "year_round": "Toute l'année",
+      "end_of_season": "Fin de saison",
+      "out_of_season": "Hors saison"
+    }
   }
 }

@@ -420,6 +420,10 @@ async function getAllProducts(queryParams = {}, userLocation = null, isTestView 
     total = await Product.countDocuments(queryObj);
   }
 
+  // Jour 92 : badge de disponibilité saisonnière sur les cartes du marché.
+  const seasonalityService = require('./seasonalityService');
+  products = await seasonalityService.attachToProducts(products);
+
   // Statistiques pour les filtres
   const categoryMatch = await applyVendorVisibility({
     status: 'approved',
@@ -753,8 +757,13 @@ async function getProductById(productId, isTestView = false) {
   .limit(6)
   .sort('-createdAt');
 
+  // Jour 92 : calendrier saisonnier et substitution proposée sur la fiche.
+  const seasonalityService = require('./seasonalityService');
+  const productPlain = product.toObject();
+  productPlain.seasonality = await seasonalityService.getSeasonalityForProduct(product._id);
+
   return {
-    product,
+    product: productPlain,
     reviewStats: reviewStats[0] || null,
     similarProducts
   };

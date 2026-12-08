@@ -188,6 +188,7 @@
     "updated": "Product updated successfully",
     "deleted": "Product deleted successfully",
     "not_found": "Product not found",
+    "forbidden": "You cannot edit this product",
     "out_of_stock": "Product out of stock",
     "insufficient_stock": "Insufficient stock",
     "variant_not_found": "Variant not found",

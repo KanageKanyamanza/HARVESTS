@@ -228,6 +228,11 @@ router.patch('/my/:id/stock', productController.updateStock);
 // Statistiques des produits du producteur
 router.get('/my/stats/overview', productController.getMyProductStats);
 
+// Saisonnalité d'un de mes produits (Jour 92)
+router.route('/my/:id/seasonality')
+  .get(productController.getMyProductSeasonality)
+  .put(productController.updateMyProductSeasonality);
+
 // ============================================
 // ROUTES ADMIN
 // ============================================
@@ -242,5 +247,10 @@ router.patch('/:id/reject', productController.rejectProduct);
 // Gestion des produits en vedette
 router.patch('/:id/feature', productController.featureProduct);
 router.patch('/:id/unfeature', productController.unfeatureProduct);
+
+// Saisonnalité, côté admin (Jour 92)
+router.route('/:id/seasonality')
+  .get(productController.getProductSeasonality)
+  .put(productController.updateProductSeasonality);
 
 module.exports = router;

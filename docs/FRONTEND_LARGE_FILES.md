@@ -22,10 +22,10 @@ Liste des fichiers de `frontend/src` qui dépassent 500 lignes et qui pourraient
 | **638** | `src/services/adminService.js` | Service | 🟢 Basse |
 | **636** | `src/data/cropAdviceData.en.js` | Data | 🟢 Basse |
 | **635** | `src/pages/admin/AdminBlogAnalytics.jsx` | Page Admin | 🟡 Moyenne |
-| **620** | `src/pages/dashboard/producer/EditProduct.jsx` | Page | 🟡 Moyenne |
+| **624** | `src/pages/dashboard/producer/EditProduct.jsx` | Page | 🟡 Moyenne |
 | **620** | `src/pages/dashboard/transformer/products/EditProduct.jsx` | Page | 🟡 Moyenne |
 | **614** | `src/pages/BlogPage.jsx` | Page | 🟡 Moyenne |
-| **610** | `src/pages/ProductDetail.jsx` | Page | 🟡 Moyenne |
+| **614** | `src/pages/ProductDetail.jsx` | Page | 🟡 Moyenne |
 | **603** | `src/components/layout/Header.jsx` | Composant | 🟡 Moyenne |
 | **599** | `src/components/checkout/CheckoutSteps.jsx` | Composant | 🟡 Moyenne |
 | **589** | `src/pages/admin/AdminAnalytics.jsx` | Page Admin | 🟡 Moyenne |
