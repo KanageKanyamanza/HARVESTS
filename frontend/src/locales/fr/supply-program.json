@@ -29,6 +29,13 @@
     "paused": "En pause",
     "cancelled": "Annulé"
   },
+  "occurrenceStatus": {
+    "scheduled": "Prévue",
+    "frozen": "Contenu figé",
+    "delivered": "Livrée",
+    "skipped": "Sautée",
+    "cancelled": "Annulée"
+  },
   "create": {
     "title": "Créer un programme",
     "intro": "Choisissez un point de départ, puis composez votre livraison.",

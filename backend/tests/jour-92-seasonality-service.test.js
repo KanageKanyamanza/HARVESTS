@@ -176,6 +176,8 @@ describe("Jour 92 — C. autorisation et enregistrement", () => {
 				}),
 			}),
 		});
+		// Audit 10/12 : le substitut doit être en vente sur le marché.
+		const countSpy = jest.spyOn(Product, "countDocuments").mockResolvedValue(1);
 
 		const result = await service.upsertSeasonality(
 			productId,
@@ -199,6 +201,7 @@ describe("Jour 92 — C. autorisation et enregistrement", () => {
 		expect(result.proposeSubstitution).toBe(true);
 		productSpy.mockRestore();
 		upsertSpy.mockRestore();
+		countSpy.mockRestore();
 	});
 
 	test("C6 l'API refuse le produit comme substitution de lui-même", async () => {

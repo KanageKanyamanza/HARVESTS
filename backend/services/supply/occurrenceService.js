@@ -40,9 +40,16 @@ async function generateOccurrences({
 	now = new Date(),
 	horizonDays = DEFAULT_HORIZON_DAYS,
 	models = defaultModels(),
+	programIds,
 } = {}) {
 	const empty = { attempted: 0, inserted: 0, skipped: 0 };
-	const programs = await models.SupplyProgram.find({ status: "active" });
+	// `programIds` limite la génération (création d'un programme) ; le worker
+	// traite tous les programmes actifs.
+	const programs = await models.SupplyProgram.find(
+		Array.isArray(programIds)
+			? { status: "active", _id: { $in: programIds } }
+			: { status: "active" }
+	);
 	if (!Array.isArray(programs) || programs.length === 0) return empty;
 
 	const ids = programs.map((program) => program?._id).filter(Boolean);
@@ -138,9 +145,37 @@ async function freezeDueOccurrences({
 			isCutoffReached(occurrence.date, now)
 	);
 
+	// Un programme mis en pause ou annulé après la génération ne doit pas être
+	// livré : ses occurrences sont closes au lieu d'être gelées.
+	const statusByProgram = new Map();
+	if (due.length > 0) {
+		const programs = await models.SupplyProgram.find({
+			_id: { $in: [...new Set(due.map((occurrence) => String(occurrence.program)))] },
+		});
+		for (const program of Array.isArray(programs) ? programs : []) {
+			statusByProgram.set(String(program?._id), program?.status || "active");
+		}
+	}
+
 	let frozen = 0;
 	let failed = 0;
+	let closed = 0;
 	for (const occurrence of due) {
+		const programStatus = statusByProgram.get(String(occurrence.program));
+		if (programStatus === "paused" || programStatus === "cancelled") {
+			try {
+				occurrence.status = programStatus === "paused" ? "skipped" : "cancelled";
+				await occurrence.save();
+				closed += 1;
+			} catch (error) {
+				failed += 1;
+				console.error(
+					"⚠️ [Approvisionnement] Clôture d'occurrence impossible:",
+					error?.message || error
+				);
+			}
+			continue;
+		}
 		try {
 			const lines = linesFor
 				? await linesFor(occurrence)
@@ -158,7 +193,7 @@ async function freezeDueOccurrences({
 			);
 		}
 	}
-	return { due: due.length, frozen, failed };
+	return { due: due.length, frozen, failed, closed };
 }
 
 /** Notification in-app bilingue (le texte est choisi à la lecture). */
@@ -228,7 +263,7 @@ async function sendDueReminders({
 
 	for (const occurrence of due) {
 		const program = byId.get(String(occurrence.program));
-		if (!program?.account) {
+		if (!program?.account || (program.status && program.status !== "active")) {
 			summary.skipped += 1;
 			continue;
 		}

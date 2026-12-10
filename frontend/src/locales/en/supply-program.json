@@ -29,6 +29,13 @@
     "paused": "Paused",
     "cancelled": "Cancelled"
   },
+  "occurrenceStatus": {
+    "scheduled": "Scheduled",
+    "frozen": "Content frozen",
+    "delivered": "Delivered",
+    "skipped": "Skipped",
+    "cancelled": "Cancelled"
+  },
   "create": {
     "title": "Create a programme",
     "intro": "Choose a starting point, then build your delivery.",

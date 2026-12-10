@@ -19,19 +19,28 @@ export default function SeasonalityEditor({ productId, mode = "producer" }) {
 	const [substitutions, setSubstitutions] = useState([]);
 	const [options, setOptions] = useState([]);
 	const [loading, setLoading] = useState(true);
+	const [loaded, setLoaded] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [feedback, setFeedback] = useState(null);
 
 	useEffect(() => {
 		let active = true;
 		const load = async () => {
+			// La liste des substituts possibles est secondaire : son échec ne doit
+			// pas empêcher l'édition. La saisonnalité existante, elle, doit être
+			// chargée, sinon « Enregistrer » écraserait les vraies valeurs.
+			productService
+				.getProducts({ limit: 50 })
+				.then((productsRes) => {
+					if (!active) return;
+					const list = productsRes?.data?.data?.products || [];
+					setOptions(list.filter((p) => String(p._id) !== String(productId)));
+				})
+				.catch(() => {});
 			try {
-				const [seasonRes, productsRes] = await Promise.all([
-					mode === "admin"
-						? productService.getProductSeasonality(productId)
-						: productService.getMyProductSeasonality(productId),
-					productService.getProducts({ limit: 50, sort: "newest" }),
-				]);
+				const seasonRes = await (mode === "admin"
+					? productService.getProductSeasonality(productId)
+					: productService.getMyProductSeasonality(productId));
 				if (!active) return;
 				const seasonality = seasonRes?.data?.data?.seasonality;
 				if (seasonality) {
@@ -47,8 +56,7 @@ export default function SeasonalityEditor({ productId, mode = "producer" }) {
 							}))
 					);
 				}
-				const list = productsRes?.data?.data?.products || [];
-				setOptions(list.filter((p) => String(p._id) !== String(productId)));
+				setLoaded(true);
 			} catch {
 				if (active) setFeedback({ type: "error", key: "seasonality.loadError" });
 			} finally {
@@ -67,6 +75,7 @@ export default function SeasonalityEditor({ productId, mode = "producer" }) {
 		);
 
 	const save = async () => {
+		if (!loaded) return;
 		setSaving(true);
 		setFeedback(null);
 		try {
@@ -207,7 +216,7 @@ export default function SeasonalityEditor({ productId, mode = "producer" }) {
 			<button
 				type="button"
 				onClick={save}
-				disabled={saving}
+				disabled={saving || !loaded}
 				className="inline-flex items-center gap-2 rounded-full bg-[#1A5514] px-5 py-2 text-xs font-bold text-white hover:bg-[#31BC2E] disabled:opacity-60"
 			>
 				<FiSave className="h-4 w-4" />

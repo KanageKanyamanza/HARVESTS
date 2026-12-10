@@ -85,7 +85,7 @@ const ProductSpecifications = ({ product, producer, user, statusConfig }) => {
 					)}
 					{(product.provenance?.zone ||
 						product.provenance?.locality ||
-						product.provenance?.distanceKm !== undefined) && (
+						product.provenance?.distanceKm != null) && (
 						<div className="pt-1 space-y-1">
 							<dt className="text-gray-600 block text-sm">{t("productDetail.provenance")}</dt>
 							{product.provenance.zone && (
@@ -94,7 +94,7 @@ const ProductSpecifications = ({ product, producer, user, statusConfig }) => {
 							{product.provenance.locality && (
 								<InfoRow label={t("productDetail.provenanceLocality")} value={product.provenance.locality} />
 							)}
-							{product.provenance.distanceKm !== undefined && (
+							{product.provenance.distanceKm != null && (
 								<InfoRow
 									label={t("productDetail.provenanceDistanceLabel")}
 									value={t("productDetail.provenanceDistance", { km: product.provenance.distanceKm })}

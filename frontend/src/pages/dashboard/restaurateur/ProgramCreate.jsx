@@ -141,8 +141,8 @@ const ProgramCreate = () => {
 			});
 			showSuccess(t("supply-program:saved"));
 			navigate("/restaurateur/programmes");
-		} catch {
-			showError(t("supply-program:create.saveError"));
+		} catch (error) {
+			showError(error.response?.data?.message || t("supply-program:create.saveError"));
 		} finally {
 			setSaving(false);
 		}

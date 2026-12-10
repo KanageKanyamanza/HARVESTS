@@ -752,7 +752,11 @@
     "supply_program_not_found": "Programme d'approvisionnement introuvable",
     "supply_occurrence_not_found": "Livraison programmée introuvable",
     "supply_occurrence_cutoff_passed": "L'heure limite de modification est passée : cette livraison est figée",
-    "supply_occurrence_not_modifiable": "Cette livraison ne peut plus être modifiée"
+    "supply_occurrence_not_modifiable": "Cette livraison ne peut plus être modifiée",
+    "supply_program_line_duplicate": "Un produit ne peut figurer qu'une fois dans le programme",
+    "supply_program_line_product_unavailable": "Ce produit n'est pas disponible à l'achat",
+    "supply_program_line_below_minimum": "La quantité est inférieure au minimum de commande du produit",
+    "substitution_product_unavailable": "Ce produit de substitution n'est pas en vente sur le marché"
   },
   "errors": {
     "server_error": "Erreur serveur interne",

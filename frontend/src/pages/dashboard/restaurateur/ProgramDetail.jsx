@@ -64,7 +64,7 @@ const ProgramDetail = () => {
 				id: occurrence._id,
 				lines: (occurrence.lines || []).map((line) => ({
 					product: String(line.product?._id || line.product),
-					label: toPlainText(line.product?.name, line.product?.label, ""),
+					label: toPlainText(line.name || line.product?.name, ""),
 					quantity: line.quantity,
 					unit: line.unit,
 					referencePrice: line.referencePrice,
@@ -105,8 +105,8 @@ const ProgramDetail = () => {
 			);
 			showSuccess(t("supply-program:saved"));
 			await load();
-		} catch {
-			showError(t("supply-program:detail.updateError"));
+		} catch (error) {
+			showError(error.response?.data?.message || t("supply-program:detail.updateError"));
 		} finally {
 			setSaving(false);
 		}
@@ -119,8 +119,8 @@ const ProgramDetail = () => {
 			await supplyProgramService.skipOccurrence(id, next._id);
 			showSuccess(t("supply-program:skipped"));
 			await load();
-		} catch {
-			showError(t("supply-program:detail.skipError"));
+		} catch (error) {
+			showError(error.response?.data?.message || t("supply-program:detail.skipError"));
 		} finally {
 			setSaving(false);
 		}
@@ -201,7 +201,7 @@ const ProgramDetail = () => {
 				{next ? (
 					<>
 						<p className="text-sm font-bold text-gray-900">
-							{formatDate(next.date)} — {t(`supply-program:status.${next.status}`)}
+							{formatDate(next.date)} — {t(`supply-program:occurrenceStatus.${next.status}`)}
 						</p>
 						{!state.allowed && (
 							<div className="rounded-xl bg-amber-50 border border-amber-200 p-4">
@@ -291,7 +291,9 @@ const ProgramDetail = () => {
 						{history.map((occurrence) => (
 							<li key={occurrence._id} className="flex justify-between gap-3 py-2 text-sm">
 								<span className="text-gray-900">{formatDate(occurrence.date)}</span>
-								<span className="font-bold text-gray-700">{occurrence.status}</span>
+								<span className="font-bold text-gray-700">
+									{t(`supply-program:occurrenceStatus.${occurrence.status}`)}
+								</span>
 							</li>
 						))}
 					</ul>

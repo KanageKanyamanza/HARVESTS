@@ -752,7 +752,11 @@
     "supply_program_not_found": "Supply programme not found",
     "supply_occurrence_not_found": "Scheduled delivery not found",
     "supply_occurrence_cutoff_passed": "The amendment deadline has passed: this delivery is frozen",
-    "supply_occurrence_not_modifiable": "This delivery can no longer be amended"
+    "supply_occurrence_not_modifiable": "This delivery can no longer be amended",
+    "supply_program_line_duplicate": "A product can only appear once in the programme",
+    "supply_program_line_product_unavailable": "This product is not available for purchase",
+    "supply_program_line_below_minimum": "The quantity is below the product's minimum order",
+    "substitution_product_unavailable": "This substitute product is not on sale in the market"
   },
   "errors": {
     "server_error": "Internal server error",

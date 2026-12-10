@@ -49,6 +49,18 @@ const payloadFixture = (extra = {}) => ({
 });
 
 const modelsFor = ({ programs = [], lines = [], occurrences = [], created, inserted, updated } = {}) => ({
+	// Audit 10/12 : les produits des lignes sont relus côté serveur (en vente,
+	// prix et unité du produit). Par défaut chaque produit demandé existe.
+	Product: {
+		find: jest.fn().mockImplementation(async (filter) =>
+			(filter?._id?.$in || []).map((id) => ({
+				_id: id,
+				price: 1500,
+				saleUnit: "kg",
+				minimumOrderQuantity: 0,
+			}))
+		),
+	},
 	SupplyProgram: {
 		find: jest.fn().mockResolvedValue(programs),
 		findOne: jest.fn().mockResolvedValue(programs[0] || null),
@@ -289,7 +301,8 @@ describe("Jours 95-96 — B. service de programme", () => {
 			now: at("2026-12-10T16:00:00Z"), models,
 		});
 		expect(models.DeliveryOccurrence.updateOne).toHaveBeenCalledWith(
-			{ _id: occurrence._id, status: "scheduled" },
+			// Audit 10/12 : même garde que l'ajustement contre un gel concurrent.
+			{ _id: occurrence._id, status: "scheduled", frozenAt: null },
 			{ $set: { status: "skipped" } }
 		);
 

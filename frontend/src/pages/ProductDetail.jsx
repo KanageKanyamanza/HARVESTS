@@ -391,14 +391,14 @@ const ProductDetail = () => {
 
 							{(product.provenance?.zone ||
 								product.provenance?.locality ||
-								product.provenance?.distanceKm !== undefined) && (
+								product.provenance?.distanceKm != null) && (
 								<div className="border-t border-gray-100 pt-3 mt-3 text-xs text-gray-600 flex flex-wrap gap-1.5">
 									<span className="font-bold">{t("productDetail.provenance")}</span>
 									<span>
 										{[
 											product.provenance.zone,
 											product.provenance.locality,
-											product.provenance.distanceKm !== undefined
+											product.provenance.distanceKm != null
 												? t("productDetail.provenanceDistance", {
 														km: product.provenance.distanceKm,
 													})

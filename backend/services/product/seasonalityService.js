@@ -1,5 +1,6 @@
 // Saisonnalité d'un produit (Jour 92) : lecture publique, saisie vendeur/admin
 // et calcul de l'alerte de fin de saison qui propose une substitution.
+const mongoose = require("mongoose");
 const Seasonality = require("../../models/Seasonality");
 const Product = require("../../models/Product");
 const AppError = require("../../utils/appError");
@@ -8,12 +9,23 @@ const AppError = require("../../utils/appError");
 const PUBLIC_FIELDS = { product: 1, status: 1, availabilityMonths: 1, substitutions: 1, updatedAt: 1 };
 const currentMonth = (date = new Date()) => date.getMonth() + 1;
 
+// Un substitut n'est montré (et n'est accepté) que s'il est en vente sur le
+// marché : sinon nom, prix et images d'un produit privé ou refusé fuiraient
+// sur la fiche publique.
+const PUBLIC_PRODUCT_MATCH = { status: "approved", isActive: true, isPublic: { $ne: false } };
+const SUBSTITUTE_POPULATE = {
+	path: "substitutions.product",
+	select: "name price unit saleUnit images",
+	match: PUBLIC_PRODUCT_MATCH,
+};
+
 /** Résumé public d'un document Seasonality (ou null). */
 function summarize(doc, month = currentMonth()) {
 	if (!doc) return null;
 	const status = doc.status;
 	const availabilityMonths = Array.isArray(doc.availabilityMonths) ? doc.availabilityMonths : [];
-	const substitutions = (doc.substitutions || []).map((s) => ({
+	// Un substitut masqué par le `match` du populate revient à null : on l'écarte.
+	const substitutions = (doc.substitutions || []).filter((s) => s?.product).map((s) => ({
 		product: s.product,
 		priceDifference: s.priceDifference,
 	}));
@@ -33,7 +45,7 @@ function summarize(doc, month = currentMonth()) {
 async function getSeasonalityForProduct(productId) {
 	const doc = await Seasonality.findOne({ product: productId })
 		.select(PUBLIC_FIELDS)
-		.populate("substitutions.product", "name price unit saleUnit images")
+		.populate(SUBSTITUTE_POPULATE)
 		.lean();
 	return doc ? summarize(doc) : null;
 }
@@ -44,7 +56,7 @@ async function attachToProducts(products) {
 	const ids = products.map((p) => p._id).filter(Boolean);
 	const docs = await Seasonality.find({ product: { $in: ids } })
 		.select(PUBLIC_FIELDS)
-		.populate("substitutions.product", "name price unit saleUnit images")
+		.populate(SUBSTITUTE_POPULATE)
 		.lean();
 	const byProduct = new Map(docs.map((doc) => [String(doc.product), summarize(doc)]));
 	return products.map((product) => {
@@ -70,23 +82,42 @@ async function assertCanEdit(productId, user) {
 
 async function upsertSeasonality(productId, data, user) {
 	await assertCanEdit(productId, user);
+	const substitutions = data?.substitutions ?? [];
+	if (!Array.isArray(substitutions)) {
+		throw new AppError("validation.substitution_product_required", 400);
+	}
+	const substituteIds = substitutions.map((entry) => entry?.product);
+	if (substituteIds.some((id) => !mongoose.isValidObjectId(id))) {
+		throw new AppError("validation.substitution_product_required", 400);
+	}
 	// Les validateurs du sous-document ne voient pas `this.product` lors d'un
-	// `findOneAndUpdate` : l'auto-substitution est refusée ici explicitement.
-	const selfSubstitution = (data.substitutions || []).some(
-		(entry) => String(entry?.product) === String(productId)
-	);
-	if (selfSubstitution) throw new AppError("validation.substitution_self_invalid", 400);
+	// `findOneAndUpdate` : l'auto-substitution est refusée ici explicitement,
+	// sans tenir compte de la casse de l'identifiant.
+	const sameId = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+	if (substituteIds.some((id) => sameId(id, productId))) {
+		throw new AppError("validation.substitution_self_invalid", 400);
+	}
+	const uniqueIds = [...new Set(substituteIds.map((id) => String(id).toLowerCase()))];
+	if (uniqueIds.length > 0) {
+		const visible = await Product.countDocuments({
+			_id: { $in: uniqueIds },
+			...PUBLIC_PRODUCT_MATCH,
+		});
+		if (visible !== uniqueIds.length) {
+			throw new AppError("validation.substitution_product_unavailable", 400);
+		}
+	}
 	const payload = {
 		status: data.status,
 		availabilityMonths: data.availabilityMonths,
-		substitutions: data.substitutions,
+		substitutions,
 	};
 	const doc = await Seasonality.findOneAndUpdate(
 		{ product: productId },
 		{ $set: payload, $setOnInsert: { product: productId } },
 		{ new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
 	)
-		.populate("substitutions.product", "name price unit saleUnit images")
+		.populate(SUBSTITUTE_POPULATE)
 		.lean();
 	return summarize(doc);
 }

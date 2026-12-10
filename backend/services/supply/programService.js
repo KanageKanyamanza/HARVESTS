@@ -7,10 +7,16 @@
  */
 const mongoose = require("mongoose");
 const AppError = require("../../utils/appError");
+const Product = require("../../models/Product");
 const SupplyProgram = require("../../models/SupplyProgram");
 const SupplyProgramLine = require("../../models/SupplyProgramLine");
 const DeliveryOccurrence = require("../../models/DeliveryOccurrence");
 const occurrenceService = require("./occurrenceService");
+const {
+	SALE_UNITS,
+	getSaleUnitInfo,
+	checkMinimumOrderQuantity,
+} = require("../../utils/productSaleUnit");
 const {
 	SUPPLY_PROGRAM_STATUSES,
 	startOfUTCDay,
@@ -24,6 +30,7 @@ const {
 const DEFAULT_HORIZON_DAYS = 14;
 
 const defaultModels = () => ({
+	Product,
 	SupplyProgram,
 	SupplyProgramLine,
 	DeliveryOccurrence,
@@ -32,6 +39,113 @@ const defaultModels = () => ({
 const fail = (message, statusCode) => {
 	throw new AppError(message, statusCode);
 };
+
+// Champs d'un programme que le client peut fixer : `account`, `status`, `_id`
+// et les horodatages restent sous le contrôle du serveur.
+const PROGRAM_FIELDS = [
+	"name",
+	"rhythm",
+	"deliveryDays",
+	"monthlyDay",
+	"deliveryWindow",
+	"deliveryAddress",
+];
+
+// Seul un produit visible sur le marché peut entrer dans un programme.
+const PURCHASABLE_PRODUCT = {
+	status: "approved",
+	isActive: true,
+	isPublic: { $ne: false },
+};
+
+const isActive = (program) => (program?.status || "active") === "active";
+
+// Une écriture qui trouve l'occurrence mais ne change rien (mêmes quantités)
+// n'est pas un refus.
+const untouched = (result) => !result || (result.matchedCount ?? result.modifiedCount) === 0;
+
+const pick = (source, fields) =>
+	fields.reduce((result, field) => {
+		if (source?.[field] !== undefined) result[field] = source[field];
+		return result;
+	}, {});
+
+/** Copie simple d'une ligne (document Mongoose ou objet) : Mongoose ignore les
+ * propriétés posées sur une copie `{ ...subdoc }` (il relit `_doc`). */
+const plainLine = (line) => {
+	const source = typeof line?.toObject === "function" ? line.toObject() : line || {};
+	return {
+		product: source.product?._id || source.product,
+		quantity: source.quantity,
+		unit: source.unit,
+		referencePrice: source.referencePrice,
+	};
+};
+
+/**
+ * Contenu d'une occurrence tel que l'acheteur le verra livré : les lignes déjà
+ * ajustées ou figées de l'occurrence, sinon celles du programme (une
+ * occurrence générée reste vide jusqu'au gel de 18 h).
+ */
+const effectiveLines = (occurrence, programLines) => {
+	const own = (occurrence?.lines || []).filter(Boolean).map(plainLine);
+	if (occurrence?.status !== "scheduled" || occurrence?.frozenAt) return own;
+	const byProduct = new Map(own.map((line) => [String(line.product), line]));
+	const merged = (programLines || []).filter(Boolean).map((line) => {
+		const base = plainLine(line);
+		return byProduct.get(String(base.product)) || base;
+	});
+	return merged.length > 0 ? merged : own;
+};
+
+/** Noms des produits, pour l'affichage (best effort, sans bloquer). */
+async function productNames(models, ids) {
+	if (!models.Product?.find || ids.length === 0) return new Map();
+	try {
+		const products = await models.Product.find({ _id: { $in: ids } }, "name");
+		return new Map((products || []).map((product) => [String(product._id), product.name]));
+	} catch {
+		return new Map();
+	}
+}
+
+/**
+ * Lignes vérifiées côté serveur : le produit doit être en vente, l'unité et le
+ * prix de référence viennent du produit (jamais du client) et le minimum de
+ * commande du Jour 90 s'applique.
+ */
+async function resolveLines(lines, models) {
+	if (!Array.isArray(lines)) fail("validation.supply_program_line_product_required", 400);
+	const ids = lines.map((line) => line?.product);
+	if (ids.some((id) => !mongoose.isValidObjectId(id))) {
+		fail("validation.supply_program_line_product_required", 400);
+	}
+	if (new Set(ids.map((id) => String(id).toLowerCase())).size !== ids.length) {
+		fail("validation.supply_program_line_duplicate", 400);
+	}
+	if (ids.length === 0) return [];
+	const products = await models.Product.find(
+		{ _id: { $in: ids }, ...PURCHASABLE_PRODUCT },
+		"price unit saleUnit minimumOrderQuantity"
+	);
+	const byId = new Map((products || []).map((product) => [String(product._id), product]));
+	return lines.map((line) => {
+		const product = byId.get(String(line.product));
+		if (!product) fail("validation.supply_program_line_product_unavailable", 400);
+		const { unit } = getSaleUnitInfo(product);
+		if (!SALE_UNITS.includes(unit)) fail("validation.supply_program_line_unit_invalid", 400);
+		const quantity = Number(line.quantity);
+		if (!checkMinimumOrderQuantity(product, quantity).ok) {
+			fail("validation.supply_program_line_below_minimum", 400);
+		}
+		return {
+			product: product._id,
+			quantity,
+			unit,
+			referencePrice: Number(product.price),
+		};
+	});
+}
 
 /** Clé i18n d'erreur selon la raison du blocage. */
 const blockErrorKey = (reason) =>
@@ -51,7 +165,8 @@ async function createProgram({
 	generate = occurrenceService.generateOccurrences,
 	horizonDays = DEFAULT_HORIZON_DAYS,
 } = {}) {
-	const { lines = [], ...programData } = payload;
+	const programData = pick(payload, PROGRAM_FIELDS);
+	const { lines = [] } = payload || {};
 	// La validation est intrinsèque au modèle : elle ne touche pas à la base
 	// et n'a pas besoin d'être injectée avec les opérations d'écriture.
 	const program = new SupplyProgram({ ...programData, account: accountId });
@@ -60,24 +175,34 @@ async function createProgram({
 		fail(Object.values(programErrors.errors)[0]?.message || "validation.supply_program_invalid", 400);
 	}
 
+	if (!Array.isArray(lines) || lines.length === 0) {
+		fail("validation.supply_program_line_product_required", 400);
+	}
+	if (lines.some((line) => {
+		const quantity = Number(line?.quantity);
+		return !Number.isFinite(quantity) || quantity <= 0;
+	})) {
+		fail("validation.supply_program_line_quantity_invalid", 400);
+	}
+	const resolvedLines = await resolveLines(lines, models);
 	const placeholder = new mongoose.Types.ObjectId();
-	const validatedLines = lines.map((line) => {
-		const document = new SupplyProgramLine({
-			...(line || {}),
-			program: placeholder,
-		});
-		const errors = document.validateSync();
+	for (const line of resolvedLines) {
+		const errors = new SupplyProgramLine({ ...line, program: placeholder }).validateSync();
 		if (errors) {
 			fail(Object.values(errors.errors)[0]?.message || "validation.supply_program_line_quantity_invalid", 400);
 		}
-		return line;
-	});
+	}
 
 	const created = await models.SupplyProgram.create({ ...programData, account: accountId });
 	const createdLines = await models.SupplyProgramLine.insertMany(
-		validatedLines.map((line) => ({ ...line, program: created._id }))
+		resolvedLines.map((line) => ({ ...line, program: created._id }))
 	);
-	const generation = await generate({ now, models, horizonDays });
+	const generation = await generate({
+		now,
+		models,
+		horizonDays,
+		programIds: [created._id],
+	});
 	const predicted = predictedDeliveryDates(created, now, horizonDays).map((date) => ({
 		date,
 		status: "scheduled",
@@ -123,7 +248,8 @@ async function listPrograms({
 		programSummary(
 			program,
 			linesByProgram.get(String(program?._id)) || [],
-			occurrencesByProgram.get(String(program?._id)) || [],
+			// Un programme en pause ou annulé n'a pas de prochaine livraison.
+			isActive(program) ? occurrencesByProgram.get(String(program?._id)) || [] : [],
 			now
 		)
 	);
@@ -146,11 +272,28 @@ async function getProgram({
 		program: programId,
 		date: { $gte: startOfUTCDay(now) },
 	});
+	// En pause ou annulé : les occurrences déjà générées ne seront ni gelées
+	// ni livrées (voir occurrenceService), elles ne sont donc pas « à venir ».
+	const open = isActive(program)
+		? (occurrences || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date))
+		: [];
+	const names = await productNames(
+		models,
+		(lines || []).map((line) => line?.product?._id || line?.product).filter(Boolean)
+	);
+	const withName = (line) => ({ ...line, name: names.get(String(line.product)) || null });
+	const upcoming = open.map((occurrence) => {
+		const source = typeof occurrence?.toObject === "function" ? occurrence.toObject() : occurrence;
+		return {
+			...source,
+			lines: effectiveLines(occurrence, lines).map(withName),
+		};
+	});
 	return {
-		...programSummary(program, lines, occurrences, now),
+		...programSummary(program, lines, open, now),
 		program,
-		lines: lines || [],
-		upcoming: occurrences || [],
+		lines: (lines || []).map((line) => withName(plainLine(line))),
+		upcoming,
 	};
 }
 
@@ -185,6 +328,7 @@ async function loadOwnedOccurrence({ accountId, programId, occurrenceId, models,
 		program: programId,
 	});
 	if (!occurrence) fail("validation.supply_occurrence_not_found", 404);
+	if (!isActive(program)) fail("validation.supply_occurrence_not_modifiable", 400);
 	const state = modificationState(occurrence, now);
 	if (!state.allowed) fail(blockErrorKey(state.reason), 400);
 	return occurrence;
@@ -206,9 +350,14 @@ async function updateOccurrence({
 	const occurrence = await loadOwnedOccurrence({
 		accountId, programId, occurrenceId, models, now,
 	});
-	const existing = (occurrence.lines || []).filter(Boolean);
-	const updated = existing.map((line) => ({ ...line }));
-	for (const requested of lines || []) {
+	if (!Array.isArray(lines) || lines.length === 0) {
+		fail("validation.supply_program_line_product_required", 400);
+	}
+	// Une occurrence générée n'a pas encore de lignes : on part de celles du
+	// programme, sinon aucun produit ne serait ajustable avant le gel.
+	const programLines = await models.SupplyProgramLine.find({ program: programId });
+	const updated = effectiveLines(occurrence, programLines);
+	for (const requested of lines) {
 		const quantity = Number(requested?.quantity);
 		if (!Number.isFinite(quantity) || quantity <= 0) {
 			fail("validation.supply_program_line_quantity_invalid", 400);
@@ -219,13 +368,22 @@ async function updateOccurrence({
 		if (index === -1) fail("validation.supply_program_line_product_required", 400);
 		updated[index].quantity = quantity;
 	}
+	// Le minimum de commande (Jour 90) vaut aussi pour une livraison ajustée.
+	const minimums = await models.Product.find(
+		{ _id: { $in: updated.map((line) => line.product) } },
+		"unit saleUnit minimumOrderQuantity"
+	);
+	for (const product of minimums || []) {
+		const line = updated.find((entry) => String(entry.product) === String(product._id));
+		if (line && !checkMinimumOrderQuantity(product, line.quantity).ok) {
+			fail("validation.supply_program_line_below_minimum", 400);
+		}
+	}
 	const result = await models.DeliveryOccurrence.updateOne(
 		{ _id: occurrenceId, status: "scheduled", frozenAt: null },
 		{ $set: { lines: updated } }
 	);
-	if (!result || result.modifiedCount === 0) {
-		fail("validation.supply_occurrence_not_modifiable", 400);
-	}
+	if (untouched(result)) fail("validation.supply_occurrence_not_modifiable", 400);
 	return result;
 }
 
@@ -239,10 +397,10 @@ async function skipOccurrence({
 } = {}) {
 	await loadOwnedOccurrence({ accountId, programId, occurrenceId, models, now });
 	const result = await models.DeliveryOccurrence.updateOne(
-		{ _id: occurrenceId, status: "scheduled" },
+		{ _id: occurrenceId, status: "scheduled", frozenAt: null },
 		{ $set: { status: "skipped" } }
 	);
-	if (!result || result.modifiedCount === 0) {
+	if (untouched(result)) {
 		fail("validation.supply_occurrence_not_modifiable", 400);
 	}
 	return result;
