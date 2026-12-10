@@ -151,12 +151,24 @@ deliveryOccurrenceSchema.pre("validate", function () {
  */
 deliveryOccurrenceSchema.methods.freeze = function (lines, at = new Date()) {
 	if (this.status !== "scheduled") return this;
-	this.lines = (lines || []).map((line) => ({
-		product: line.product,
-		quantity: line.quantity,
-		unit: line.unit,
-		referencePrice: line.referencePrice,
-	}));
+	// Un ajustement du Jour 96 a déjà été écrit dans `occurrence.lines` : le
+	// gel ne doit pas l'écraser avec la quantité du programme. On fusionne par
+	// produit, en gardant les valeurs déjà présentes sur l'occurrence.
+	const existing = new Map(
+		(this.lines || []).filter(Boolean).map((line) => [String(line.product), line])
+	);
+	this.lines = (lines || []).map((line) => {
+		const previous = existing.get(String(line.product));
+		return {
+			product: line.product,
+			quantity: previous ? previous.quantity : line.quantity,
+			unit: previous?.unit || line.unit,
+			referencePrice:
+				previous && Number.isFinite(previous.referencePrice)
+					? previous.referencePrice
+					: line.referencePrice,
+		};
+	});
 	this.frozenAt = at;
 	this.status = "frozen";
 	return this;

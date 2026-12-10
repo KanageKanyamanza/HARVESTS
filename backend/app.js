@@ -30,6 +30,8 @@ const publicProducerRoutes = require("./routes/publicProducerRoutes");
 const transformerRoutes = require("./routes/transformerRoutes");
 const consumerRoutes = require("./routes/consumerRoutes");
 const restaurateurRoutes = require("./routes/restaurateurRoutes");
+// Jours 95-96 — écrans « Mon programme » (garde-fou B2B dans le routeur).
+const supplyProgramRoutes = require("./routes/supplyProgramRoutes");
 const exporterRoutes = require("./routes/exporterRoutes");
 const transporterRoutes = require("./routes/transporterRoutes");
 
@@ -217,6 +219,7 @@ app.use("/api/v1/public/producers", publicProducerRoutes);
 app.use("/api/v1/transformers", transformerRoutes);
 app.use("/api/v1/consumers", consumerRoutes);
 app.use("/api/v1/restaurateurs", restaurateurRoutes);
+app.use("/api/v1/supply-programs", supplyProgramRoutes);
 app.use("/api/v1/exporters", exporterRoutes);
 app.use("/api/v1/transporters", transporterRoutes);
 

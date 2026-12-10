@@ -4,6 +4,15 @@
 import React from "react";
 
 // Import des composants restaurateur (lazy loading)
+const ProgramsList = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramsList"),
+);
+const ProgramCreate = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramCreate"),
+);
+const ProgramDetail = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramDetail"),
+);
 const RestaurateurDashboard = React.lazy(
 	() =>
 		import("../../../pages/dashboard/restaurateur/RestaurateurDashboardNew"),
@@ -57,6 +66,21 @@ export const restaurateurRoutes = [
 		path: "/restaurateur/dashboard",
 		element: <RestaurateurDashboard />,
 		title: "Tableau de bord",
+	},
+	{
+		path: "/restaurateur/programmes",
+		element: <ProgramsList />,
+		title: "Mes programmes",
+	},
+	{
+		path: "/restaurateur/programmes/nouveau",
+		element: <ProgramCreate />,
+		title: "Nouveau programme",
+	},
+	{
+		path: "/restaurateur/programmes/:id",
+		element: <ProgramDetail />,
+		title: "Programme",
 	},
 	{
 		path: "/restaurateur/messages",

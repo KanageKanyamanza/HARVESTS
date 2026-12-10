@@ -748,7 +748,11 @@
     "supply_worker_token_required": "Le jeton du verrou est requis",
     "supply_worker_lock_until_required": "La date d'expiration du verrou est requise",
     "supply_worker_status_invalid": "Statut d'exécution invalide",
-    "supply_worker_started_required": "La date de début du cycle est requise"
+    "supply_worker_started_required": "La date de début du cycle est requise",
+    "supply_program_not_found": "Programme d'approvisionnement introuvable",
+    "supply_occurrence_not_found": "Livraison programmée introuvable",
+    "supply_occurrence_cutoff_passed": "L'heure limite de modification est passée : cette livraison est figée",
+    "supply_occurrence_not_modifiable": "Cette livraison ne peut plus être modifiée"
   },
   "errors": {
     "server_error": "Erreur serveur interne",

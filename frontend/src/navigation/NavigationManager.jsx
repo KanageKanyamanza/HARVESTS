@@ -34,6 +34,7 @@ import {
 	FiFileText,
 	FiMessageCircle,
 	FiSun,
+	FiCalendar,
 } from "react-icons/fi";
 import { FaChartBar } from "react-icons/fa";
 
@@ -223,6 +224,11 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				name: t("sidebar.myCart", "Mon panier"),
 				href: "/restaurateur/cart",
 				icon: ShoppingCartIcon,
+			},
+			{
+				name: t("sidebar.myPrograms", "Mes programmes"),
+				href: "/restaurateur/programmes",
+				icon: FiCalendar,
 			},
 			{
 				name: t("sidebar.myOrders", "Mes commandes"),

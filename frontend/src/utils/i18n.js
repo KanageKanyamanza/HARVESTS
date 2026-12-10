@@ -24,6 +24,8 @@ import frSeo from "../locales/fr/seo.json";
 import frProfile from "../locales/fr/profile.json";
 import frSettings from "../locales/fr/settings.json";
 import frPayment from "../locales/fr/payment.json";
+// Jours 95-96 — espace dédié aux écrans « Mon programme ».
+import frSupplyProgram from "../locales/fr/supply-program.json";
 
 import enCommon from "../locales/en/common.json";
 import enNavigation from "../locales/en/navigation.json";
@@ -39,6 +41,7 @@ import enSeo from "../locales/en/seo.json";
 import enProfile from "../locales/en/profile.json";
 import enSettings from "../locales/en/settings.json";
 import enPayment from "../locales/en/payment.json";
+import enSupplyProgram from "../locales/en/supply-program.json";
 
 export const NAMESPACES = [
 	"common",
@@ -55,6 +58,7 @@ export const NAMESPACES = [
 	"profile",
 	"settings",
 	"payment",
+	"supply-program",
 ];
 
 // Configuration des ressources de traduction
@@ -74,6 +78,7 @@ const resources = {
 		profile: frProfile,
 		settings: frSettings,
 		payment: frPayment,
+		"supply-program": frSupplyProgram,
 	},
 	en: {
 		common: enCommon,
@@ -90,6 +95,7 @@ const resources = {
 		profile: enProfile,
 		settings: enSettings,
 		payment: enPayment,
+		"supply-program": enSupplyProgram,
 	},
 };
 
