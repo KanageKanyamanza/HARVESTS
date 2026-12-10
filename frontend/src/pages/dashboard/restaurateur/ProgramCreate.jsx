@@ -2,12 +2,22 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiArrowLeft, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { productService, supplyProgramService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
+import {
+	BackLink,
+	ProgramHeader,
+	ProgramPage,
+	cardClass,
+	inputClass,
+	labelClass,
+	primaryButtonClass,
+	sectionTitleClass,
+} from "./ProgramLayout";
 
 const RHYTHMS = ["daily", "weekly", "biweekly", "monthly"];
 const WEEKDAYS = [
@@ -29,9 +39,6 @@ const TEMPLATES = [
 	{ id: "fruitsBureau", rhythm: "weekly", days: ["friday"] },
 ];
 
-const inputClass =
-	"w-full px-3 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500";
-const labelClass = "block text-xs font-bold text-gray-800 mb-1.5";
 
 const ProgramCreate = () => {
 	const { t } = useTranslation(["supply-program", "common"]);
@@ -149,24 +156,21 @@ const ProgramCreate = () => {
 	};
 
 	return (
-		<div className="dashboard-page p-4 md:p-8">
-			<button
-				type="button"
-				onClick={() => navigate("/restaurateur/programmes")}
-				className="inline-flex items-center gap-2 text-sm font-bold text-gray-700 hover:text-orange-600"
-			>
-				<FiArrowLeft aria-hidden="true" />
+		<ProgramPage>
+			<BackLink onClick={() => navigate("/restaurateur/programmes")}>
 				{t("supply-program:backToPrograms")}
-			</button>
-			<h1 className="text-2xl font-black text-gray-900 tracking-tight mt-4">
-				{t("supply-program:create.title")}
-			</h1>
-			<p className="text-sm text-gray-700 mb-6">{t("supply-program:create.intro")}</p>
+			</BackLink>
+			<ProgramHeader
+				eyebrow={t("supply-program:eyebrow")}
+				title={t("supply-program:create.titleStart")}
+				highlight={t("supply-program:create.titleHighlight")}
+				subtitle={t("supply-program:create.intro")}
+			/>
 
-			<form onSubmit={submit} className="grid gap-6 lg:grid-cols-3">
+			<form onSubmit={submit} className="grid gap-6 lg:grid-cols-3 animate-fade-in-up">
 				<div className="lg:col-span-2 space-y-6">
-					<section className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-						<h2 className="text-base font-black text-gray-900">
+					<section className={cardClass}>
+						<h2 className={sectionTitleClass}>
 							{t("supply-program:create.fromTemplate")}
 						</h2>
 						<p className="text-xs text-gray-700">{t("supply-program:create.templateHint")}</p>
@@ -176,7 +180,7 @@ const ProgramCreate = () => {
 									key={template.id}
 									type="button"
 									onClick={() => applyTemplate(template)}
-									className="text-left px-4 py-3 rounded-xl border border-gray-200 text-sm font-bold text-gray-800 hover:border-orange-400 hover:bg-orange-50"
+									className="text-left px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50/70 text-sm font-bold text-gray-800 hover:border-orange-300 hover:bg-orange-50 transition-all"
 								>
 									{t(`supply-program:create.templates.${template.id}`)}
 								</button>
@@ -184,8 +188,8 @@ const ProgramCreate = () => {
 						</div>
 					</section>
 
-					<section className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-						<h2 className="text-base font-black text-gray-900">{t("supply-program:create.title")}</h2>
+					<section className={cardClass}>
+						<h2 className={sectionTitleClass}>{t("supply-program:create.settings")}</h2>
 						<div>
 							<label className={labelClass} htmlFor="program-name">
 								{t("supply-program:create.name")}
@@ -317,8 +321,8 @@ const ProgramCreate = () => {
 						</div>
 					</section>
 
-					<section className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-						<h2 className="text-base font-black text-gray-900">
+					<section className={cardClass}>
+						<h2 className={sectionTitleClass}>
 							{t("supply-program:create.fromMarket")}
 						</h2>
 						<p className="text-xs text-gray-700">{t("supply-program:create.marketHint")}</p>
@@ -335,7 +339,7 @@ const ProgramCreate = () => {
 							{matched.map((product) => (
 								<div
 									key={product._id}
-									className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-gray-50"
+									className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-gray-50/70 border border-gray-100"
 								>
 									<div className="min-w-0">
 										<p className="text-sm font-bold text-gray-900 truncate">
@@ -352,7 +356,7 @@ const ProgramCreate = () => {
 									<button
 										type="button"
 										onClick={() => addLine(product)}
-										className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-orange-300 text-xs font-bold text-orange-700 hover:bg-orange-50"
+										className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-orange-50 text-[10px] font-black uppercase tracking-wider text-orange-700 hover:bg-orange-100 transition-colors"
 									>
 										<FiPlus aria-hidden="true" />
 										{t("supply-program:create.add")}
@@ -361,20 +365,20 @@ const ProgramCreate = () => {
 							))}
 						</div>
 						<div className="space-y-2">
-							<h3 className="text-sm font-black text-gray-900">
+							<h3 className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
 								{t("supply-program:create.products")}
 							</h3>
 							{lines.length === 0 && (
 								<p className="text-sm text-gray-700">{t("supply-program:create.noProduct")}</p>
 							)}
 							{lines.map((line) => (
-								<div key={line.product} className="flex items-center gap-3 px-3 py-2 rounded-xl bg-gray-50">
+								<div key={line.product} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-orange-50/50 border border-orange-100/70">
 									<span className="flex-1 text-sm text-gray-900 truncate">{line.label}</span>
 									<input
 										type="number"
 										min="0.1"
 										step="0.1"
-										className="w-20 px-2 py-1 border border-gray-300 rounded-lg text-sm"
+										className="w-20 px-3 py-1.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
 										aria-label={t("supply-program:create.quantity")}
 										value={line.quantity}
 										onChange={(event) =>
@@ -406,24 +410,24 @@ const ProgramCreate = () => {
 					</section>
 				</div>
 
-				<aside className="bg-white rounded-2xl border border-gray-200 p-5 h-fit lg:sticky lg:top-24">
-					<h2 className="text-base font-black text-gray-900">
+				<aside className={`${cardClass} h-fit lg:sticky lg:top-24`}>
+					<h2 className={sectionTitleClass}>
 						{t("supply-program:create.summary")}
 					</h2>
 					<dl className="mt-4 space-y-3">
 						<div>
-							<dt className="text-xs font-bold text-gray-700">
+							<dt className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
 								{t("supply-program:create.perDelivery")}
 							</dt>
-							<dd className="text-lg font-black text-gray-900">
+							<dd className="text-2xl font-[1000] text-gray-900 tracking-tight mt-1">
 								{formatPriceForLanguage(indicativeTotal, "FCFA", getCurrentLanguage())}
 							</dd>
 						</div>
 						<div>
-							<dt className="text-xs font-bold text-gray-700">
+							<dt className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
 								{t("supply-program:create.nextDate")}
 							</dt>
-							<dd className="text-sm font-bold text-gray-900">
+							<dd className="text-sm font-bold text-gray-900 mt-1">
 								{nextDate
 									? nextDate.toLocaleDateString(
 											getCurrentLanguage() === "en" ? "en-GB" : "fr-FR",
@@ -439,13 +443,13 @@ const ProgramCreate = () => {
 					<button
 						type="submit"
 						disabled={saving}
-						className="w-full mt-5 px-4 py-3 rounded-xl bg-orange-500 text-white text-sm font-black disabled:opacity-60 hover:bg-orange-600"
+						className={`${primaryButtonClass} w-full mt-5`}
 					>
 						{t("supply-program:create.submit")}
 					</button>
 				</aside>
 			</form>
-		</div>
+		</ProgramPage>
 	);
 };
 

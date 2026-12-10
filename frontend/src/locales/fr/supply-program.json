@@ -1,4 +1,7 @@
 {
+  "eyebrow": "Approvisionnement",
+  "titleStart": "Mes",
+  "titleHighlight": "programmes",
   "title": "Mes programmes d'approvisionnement",
   "subtitle": "Vos livraisons régulières de produits frais, au même rythme.",
   "newProgram": "Nouveau programme",
@@ -37,6 +40,9 @@
     "cancelled": "Annulée"
   },
   "create": {
+    "titleStart": "Créer un",
+    "titleHighlight": "programme",
+    "settings": "Rythme et livraison",
     "title": "Créer un programme",
     "intro": "Choisissez un point de départ, puis composez votre livraison.",
     "fromTemplate": "Partir d'un modèle",

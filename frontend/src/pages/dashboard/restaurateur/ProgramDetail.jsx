@@ -2,15 +2,25 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiArrowLeft, FiCalendar, FiPause, FiPlay, FiSkipForward } from "react-icons/fi";
+import { FiCalendar, FiPause, FiPlay, FiSkipForward } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { supplyProgramService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
+import {
+	BackLink,
+	ProgramHeader,
+	ProgramPage,
+	ProgramSkeleton,
+	cardClass,
+	primaryButtonClass,
+	secondaryButtonClass,
+	sectionTitleClass,
+} from "./ProgramLayout";
 
 const inputClass =
-	"w-20 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500/20";
+	"w-20 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-900 text-right focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 disabled:bg-gray-100 disabled:text-gray-500";
 
 const formatDate = (value) => {
 	if (!value) return "—";
@@ -140,166 +150,188 @@ const ProgramDetail = () => {
 		}
 	};
 
+	const language = getCurrentLanguage();
+	const isActive = detail?.program?.status === "active";
+
 	if (loading) {
 		return (
-			<div className="dashboard-page p-6">
-				<p className="text-sm text-gray-700">{t("supply-program:loading")}</p>
-			</div>
+			<ProgramPage>
+				<ProgramSkeleton />
+			</ProgramPage>
 		);
 	}
 
 	if (!detail) {
 		return (
-			<div className="dashboard-page p-6">
-				<p className="text-sm text-gray-800">{t("supply-program:detail.loadError")}</p>
-			</div>
+			<ProgramPage>
+				<BackLink onClick={() => navigate("/restaurateur/programmes")}>
+					{t("supply-program:backToPrograms")}
+				</BackLink>
+				<div className="bg-white/50 backdrop-blur-sm border-2 border-dashed border-gray-200 rounded-3xl p-12 text-center">
+					<p className="text-sm font-bold text-gray-800">{t("supply-program:detail.loadError")}</p>
+				</div>
+			</ProgramPage>
 		);
 	}
 
 	return (
-		<div className="dashboard-page p-4 md:p-8 space-y-6">
-			<button
-				type="button"
-				onClick={() => navigate("/restaurateur/programmes")}
-				className="inline-flex items-center gap-2 text-sm font-bold text-gray-700 hover:text-orange-600"
-			>
-				<FiArrowLeft aria-hidden="true" />
+		<ProgramPage>
+			<BackLink onClick={() => navigate("/restaurateur/programmes")}>
 				{t("supply-program:backToPrograms")}
-			</button>
-			<header className="flex flex-wrap items-start justify-between gap-4">
-				<div>
-					<h1 className="text-2xl font-black text-gray-900 tracking-tight">
-						{detail.name}
-					</h1>
-					<p className="text-sm text-gray-700 mt-1">
-						{t(`supply-program:rhythm.${detail.rhythm}`)} · {detail.lineCount}{" "}
-						{t("supply-program:list.products")}
-					</p>
-				</div>
-				<button
-					type="button"
-					onClick={toggleStatus}
-					disabled={saving}
-					className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-bold text-gray-800 hover:border-orange-400 disabled:opacity-60"
-				>
-					{detail.program?.status === "active" ? (
-						<FiPause aria-hidden="true" />
-					) : (
-						<FiPlay aria-hidden="true" />
-					)}
-					{detail.program?.status === "active"
-						? t("supply-program:detail.pause")
-						: t("supply-program:detail.resume")}
-				</button>
-			</header>
+			</BackLink>
 
-			<section className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-				<h2 className="text-base font-black text-gray-900 flex items-center gap-2">
-					<FiCalendar aria-hidden="true" />
-					{t("supply-program:detail.nextDelivery")}
-				</h2>
-				{next ? (
+			<ProgramHeader
+				eyebrow={t("supply-program:detail.title")}
+				title={detail.name}
+				subtitle={`${t(`supply-program:rhythm.${detail.rhythm}`)} · ${detail.lineCount} ${t("supply-program:list.products")}`}
+				actions={
 					<>
-						<p className="text-sm font-bold text-gray-900">
-							{formatDate(next.date)} — {t(`supply-program:occurrenceStatus.${next.status}`)}
-						</p>
-						{!state.allowed && (
-							<div className="rounded-xl bg-amber-50 border border-amber-200 p-4">
-								<p className="text-sm font-black text-amber-900">
-									{t(`supply-program:detail.${blockKey}Title`)}
-								</p>
-								<p className="text-xs text-amber-900 mt-1">
-									{t(`supply-program:detail.${blockKey}Message`)}
-								</p>
-							</div>
-						)}
-						<div className="divide-y divide-gray-100">
-							{(nextDraft?.lines || []).map((line) => (
-								<div key={line.product} className="flex items-center gap-3 py-2">
-									<span className="flex-1 text-sm text-gray-900 truncate">
-										{line.label || line.product}
-									</span>
-									<span className="text-xs text-gray-700">
-										{formatPriceForLanguage(
-											line.referencePrice,
-											"FCFA",
-											getCurrentLanguage()
-										)}
-									</span>
-									<input
-										type="number"
-										min="0.1"
-										step="0.1"
-										className={inputClass}
-										disabled={!state.allowed || saving}
-										aria-label={t("supply-program:create.quantity")}
-										value={line.quantity}
-										onChange={(event) =>
-											setDraft((previous) =>
-												previous.map((item) =>
-													item.id === next._id
-														? {
-																...item,
-																lines: item.lines.map((entry) =>
-																	entry.product === line.product
-																		? { ...entry, quantity: Number(event.target.value) }
-																		: entry
-																),
-														  }
-														: item
-												)
-											)
-										}
-									/>
-									<span className="text-xs text-gray-700">{line.unit}</span>
-								</div>
-							))}
-						</div>
-						<div className="flex flex-wrap gap-3 pt-2">
-							<button
-								type="button"
-								onClick={save}
-								disabled={!state.allowed || saving}
-								className="px-5 py-2.5 rounded-xl bg-orange-500 text-white text-sm font-black disabled:opacity-50 hover:bg-orange-600"
-							>
-								{t("supply-program:save")}
-							</button>
-							<button
-								type="button"
-								onClick={skip}
-								disabled={!state.allowed || saving}
-								className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-300 text-sm font-bold text-gray-800 disabled:opacity-50 hover:border-orange-400"
-							>
-								<FiSkipForward aria-hidden="true" />
-								{t("supply-program:detail.skip")}
-							</button>
-						</div>
+						<span
+							className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full border ${
+								isActive
+									? "bg-emerald-50 text-emerald-700 border-emerald-100"
+									: "bg-amber-50 text-amber-700 border-amber-100"
+							}`}
+						>
+							{t(`supply-program:status.${detail.program?.status || "active"}`)}
+						</span>
+						<button type="button" onClick={toggleStatus} disabled={saving} className={secondaryButtonClass}>
+							{isActive ? <FiPause aria-hidden="true" /> : <FiPlay aria-hidden="true" />}
+							{isActive ? t("supply-program:detail.pause") : t("supply-program:detail.resume")}
+						</button>
 					</>
-				) : (
-					<p className="text-sm text-gray-700">{t("supply-program:list.noDate")}</p>
-				)}
-			</section>
+				}
+			/>
 
-			<section className="bg-white rounded-2xl border border-gray-200 p-5">
-				<h2 className="text-base font-black text-gray-900 mb-3">
-					{t("supply-program:detail.history")}
-				</h2>
-				{history.length === 0 ? (
-					<p className="text-sm text-gray-700">{t("supply-program:detail.emptyHistory")}</p>
-				) : (
-					<ul className="divide-y divide-gray-100">
-						{history.map((occurrence) => (
-							<li key={occurrence._id} className="flex justify-between gap-3 py-2 text-sm">
-								<span className="text-gray-900">{formatDate(occurrence.date)}</span>
-								<span className="font-bold text-gray-700">
-									{t(`supply-program:occurrenceStatus.${occurrence.status}`)}
-								</span>
-							</li>
-						))}
-					</ul>
-				)}
-			</section>
-		</div>
+			<div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in-up">
+				<section className={`${cardClass} lg:col-span-2`}>
+					<div className="flex flex-wrap items-start justify-between gap-3">
+						<div>
+							<h2 className={`${sectionTitleClass} flex items-center gap-2`}>
+								<FiCalendar className="text-orange-500" aria-hidden="true" />
+								{t("supply-program:detail.nextDelivery")}
+							</h2>
+							{next && (
+								<p className="text-sm font-bold text-gray-900 mt-1 first-letter:uppercase">
+									{formatDate(next.date)}
+								</p>
+							)}
+						</div>
+						{next && (
+							<span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border bg-orange-50 text-orange-700 border-orange-100">
+								{t(`supply-program:occurrenceStatus.${next.status}`)}
+							</span>
+						)}
+					</div>
+
+					{next ? (
+						<>
+							{!state.allowed && (
+								<div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4">
+									<p className="text-xs font-black text-amber-900 uppercase tracking-wider">
+										{t(`supply-program:detail.${blockKey}Title`)}
+									</p>
+									<p className="text-xs text-amber-900 mt-1">
+										{t(`supply-program:detail.${blockKey}Message`)}
+									</p>
+								</div>
+							)}
+							<div className="space-y-2">
+								{(nextDraft?.lines || []).map((line) => (
+									<div
+										key={line.product}
+										className="flex items-center gap-3 rounded-2xl bg-gray-50/70 border border-gray-100 px-4 py-3"
+									>
+										<span className="flex-1 min-w-0 text-sm font-bold text-gray-900 truncate">
+											{line.label || line.product}
+										</span>
+										<span className="text-xs font-medium text-gray-500 whitespace-nowrap">
+											{formatPriceForLanguage(line.referencePrice, "FCFA", language)} / {line.unit}
+										</span>
+										<input
+											type="number"
+											min="0.1"
+											step="0.1"
+											className={inputClass}
+											disabled={!state.allowed || saving}
+											aria-label={t("supply-program:create.quantity")}
+											value={line.quantity}
+											onChange={(event) =>
+												setDraft((previous) =>
+													previous.map((item) =>
+														item.id === next._id
+															? {
+																	...item,
+																	lines: item.lines.map((entry) =>
+																		entry.product === line.product
+																			? { ...entry, quantity: Number(event.target.value) }
+																			: entry
+																	),
+															  }
+															: item
+													)
+												)
+											}
+										/>
+										<span className="w-10 text-xs font-bold text-gray-600">{line.unit}</span>
+									</div>
+								))}
+							</div>
+							<div className="flex flex-wrap gap-3 pt-1">
+								<button
+									type="button"
+									onClick={save}
+									disabled={!state.allowed || saving}
+									className={primaryButtonClass}
+								>
+									{t("supply-program:save")}
+								</button>
+								<button
+									type="button"
+									onClick={skip}
+									disabled={!state.allowed || saving}
+									className={secondaryButtonClass}
+								>
+									<FiSkipForward aria-hidden="true" />
+									{t("supply-program:detail.skip")}
+								</button>
+							</div>
+						</>
+					) : (
+						<p className="text-sm text-gray-500">{t("supply-program:list.noDate")}</p>
+					)}
+				</section>
+
+				<aside className={`${cardClass} h-fit`}>
+					<h2 className={sectionTitleClass}>{t("supply-program:detail.history")}</h2>
+					{history.length === 0 ? (
+						<p className="text-sm text-gray-500">{t("supply-program:detail.emptyHistory")}</p>
+					) : (
+						<ul className="space-y-2">
+							{history.map((occurrence) => (
+								<li
+									key={occurrence._id}
+									className="flex items-center justify-between gap-3 rounded-xl bg-gray-50/70 border border-gray-100 px-3 py-2.5 text-sm"
+								>
+									<span className="font-medium text-gray-900 first-letter:uppercase">
+										{formatDate(occurrence.date)}
+									</span>
+									<span
+										className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+											occurrence.status === "delivered"
+												? "bg-emerald-50 text-emerald-700"
+												: "bg-gray-100 text-gray-600"
+										}`}
+									>
+										{t(`supply-program:occurrenceStatus.${occurrence.status}`)}
+									</span>
+								</li>
+							))}
+						</ul>
+					)}
+				</aside>
+			</div>
+		</ProgramPage>
 	);
 };
 

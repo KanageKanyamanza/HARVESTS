@@ -1,4 +1,7 @@
 {
+  "eyebrow": "Supply",
+  "titleStart": "My",
+  "titleHighlight": "programmes",
   "title": "My supply programmes",
   "subtitle": "Your regular deliveries of fresh produce, on the same schedule.",
   "newProgram": "New programme",
@@ -37,6 +40,9 @@
     "cancelled": "Cancelled"
   },
   "create": {
+    "titleStart": "Create a",
+    "titleHighlight": "programme",
+    "settings": "Rhythm and delivery",
     "title": "Create a programme",
     "intro": "Choose a starting point, then build your delivery.",
     "fromTemplate": "Start from a template",

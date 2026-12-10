@@ -1,0 +1,78 @@
+// Mise en page commune des écrans « Mes programmes », alignée sur les autres
+// pages restaurateur (DishesManagement, AddDish, DishDetail) : fond à halos,
+// sur-titre orange, titre en dégradé, cartes translucides.
+import React from "react";
+import { FiArrowLeft } from "react-icons/fi";
+
+export const inputClass =
+	"w-full px-4 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all";
+export const labelClass = "block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2";
+export const cardClass =
+	"bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-5 md:p-6 space-y-5";
+export const sectionTitleClass = "text-base font-[900] text-gray-900 tracking-tight";
+export const primaryButtonClass =
+	"inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest text-white bg-gray-900 hover:bg-orange-600 transition-all shadow-sm disabled:opacity-50 disabled:hover:bg-gray-900";
+export const secondaryButtonClass =
+	"inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-widest text-gray-700 bg-white border border-gray-200 hover:border-orange-400 hover:text-orange-600 transition-all shadow-sm disabled:opacity-50";
+
+export function ProgramPage({ children }) {
+	return (
+		<div className="dashboard-page bg-harvests-light/20">
+			<div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
+				<div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-orange-100/30 rounded-full blur-[120px]"></div>
+				<div className="absolute bottom-[-10%] left-[20%] w-[40%] h-[40%] bg-amber-50/30 rounded-full blur-[120px]"></div>
+			</div>
+			<div className="dashboard-container space-y-8">{children}</div>
+		</div>
+	);
+}
+
+export function ProgramHeader({ eyebrow, title, highlight, subtitle, actions }) {
+	return (
+		<div className="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-fade-in-down">
+			<div className="min-w-0">
+				<div className="flex items-center gap-2 text-orange-600 font-black text-[9px] uppercase tracking-widest mb-2">
+					<div className="w-5 h-[2px] bg-orange-600"></div>
+					<span>{eyebrow}</span>
+				</div>
+				<h1 className="text-3xl font-[1000] text-gray-900 tracking-tighter leading-none mb-2">
+					{title}
+					{highlight && (
+						<>
+							{" "}
+							<span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-500">
+								{highlight}
+							</span>
+						</>
+					)}
+				</h1>
+				{subtitle && <p className="text-xs text-gray-500 font-medium max-w-xl">{subtitle}</p>}
+			</div>
+			{actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+		</div>
+	);
+}
+
+export function BackLink({ onClick, children }) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="group inline-flex items-center text-[10px] font-black uppercase tracking-widest text-gray-600 hover:text-orange-600 transition-colors"
+		>
+			<FiArrowLeft className="h-4 w-4 mr-2 group-hover:-translate-x-1 transition-transform" aria-hidden="true" />
+			{children}
+		</button>
+	);
+}
+
+/** Squelette de chargement aux couleurs des autres pages. */
+export function ProgramSkeleton() {
+	return (
+		<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 animate-pulse" aria-busy="true">
+			{[0, 1, 2].map((key) => (
+				<div key={key} className="h-44 rounded-[1.5rem] bg-white/60 border border-white/60" />
+			))}
+		</div>
+	);
+}
