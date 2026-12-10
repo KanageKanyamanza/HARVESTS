@@ -39,6 +39,19 @@ const textIn = (value, language) => {
 	return null;
 };
 
+/** Date ISO ou Date lue dans la langue du destinataire (Jour 94). */
+const dateIn = (value, language) => {
+	if (!value) return null;
+	const date = value instanceof Date ? value : new Date(value);
+	if (Number.isNaN(date.getTime())) return null;
+	return date.toLocaleDateString(language === "en" ? "en-GB" : "fr-FR", {
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+};
+
 // Jour 72 : le nom du plan est enregistré en français (« Gratuit ») ; il est
 // traduit à la lecture pour ne pas laisser « Gratuit » dans un message anglais.
 const PLAN_IDS = {
@@ -216,12 +229,31 @@ const CATALOG = {
 			return amount ? { amount } : null;
 		},
 	},
+	// Jour 94 : rappel à 16 h, avant le gel de 18 h.
+	supply_delivery_reminder: {
+		params: ({ data, language }) => {
+			const date = dateIn(data?.deliveryDate, language);
+			const programName = textIn(data?.programName, language);
+			return date && programName ? { date, programName } : null;
+		},
+		// Rattrapage après 18 h : le contenu est déjà figé, ne pas promettre
+		// qu'il reste possible de l'ajuster.
+		variant: ({ data }) =>
+			data?.cutoffPassed
+				? "supply_delivery_reminder_frozen"
+				: "supply_delivery_reminder",
+	},
 };
 
 /** Types du catalogue, pour les tests. */
 const catalogKeys = () => {
 	const keys = new Set();
-	const samples = [{ data: { buyer: { fullName: "x" }, reviewTitle: "x" } }, { data: {} }, { data: { provider: "paypal" } }];
+	const samples = [
+		{ data: { buyer: { fullName: "x" }, reviewTitle: "x" } },
+		{ data: {} },
+		{ data: { provider: "paypal" } },
+		{ data: { cutoffPassed: true } },
+	];
 	for (const [type, entry] of Object.entries(CATALOG)) {
 		if (!entry.variant) keys.add(type);
 		else samples.forEach((sample) => keys.add(entry.variant(sample)));

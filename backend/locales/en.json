@@ -362,7 +362,9 @@
       "payout_sent": { "title": "Payout sent", "message": "Your payout of {{amount}} has been sent to your mobile money account." },
       "refund_sent": { "title": "Refund sent", "message": "Your refund of {{amount}} has been sent to your mobile money account." },
       "refund_processed": { "title": "Refund processed", "message": "Your refund of {{amount}} has been processed." },
-      "refund_rejected": { "title": "Refund rejected", "message": "Your refund request of {{amount}} has been rejected." }
+      "refund_rejected": { "title": "Refund rejected", "message": "Your refund request of {{amount}} has been rejected." },
+      "supply_delivery_reminder": { "title": "Programme delivery to review", "message": "Your '{{programName}}' delivery is scheduled for {{date}}. You can still adjust it until 6 pm." },
+      "supply_delivery_reminder_frozen": { "title": "Delivery content frozen", "message": "The content of your '{{programName}}' delivery on {{date}} was frozen at 6 pm." }
     },
     "sent": "Notification sent",
     "marked_read": "Notification marked as read",
@@ -740,7 +742,13 @@
     "delivery_occurrence_program_required": "The occurrence's program is required",
     "delivery_occurrence_date_required": "The occurrence's date is required",
     "delivery_occurrence_status_invalid": "Invalid occurrence status",
-    "delivery_occurrence_key_required": "The occurrence's idempotency key is required"
+    "delivery_occurrence_key_required": "The occurrence's idempotency key is required",
+    "supply_worker_key_required": "The worker key is required",
+    "supply_worker_owner_required": "The lock owner is required",
+    "supply_worker_token_required": "The lock token is required",
+    "supply_worker_lock_until_required": "The lock expiry date is required",
+    "supply_worker_status_invalid": "Invalid execution status",
+    "supply_worker_started_required": "The cycle start date is required"
   },
   "errors": {
     "server_error": "Internal server error",

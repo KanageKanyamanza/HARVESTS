@@ -201,6 +201,8 @@ const notificationSchema = new mongoose.Schema({
       'refund_requested',
       // Jour 83 : remboursement mobile money réellement versé au client
       'refund_sent',
+      // Jour 94 : rappel de livraison d'un programme d'approvisionnement
+      'supply_delivery_reminder',
       // Ancien circuit (PayPal/espèces) : traitement et rejet par un admin
       'refund_processed',
       'refund_rejected',

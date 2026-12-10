@@ -258,6 +258,22 @@ mongoose
 				err.message,
 			);
 		}
+
+		// Jour 94 : occurrences des programmes, gel à 18 h la veille et rappel
+		// à 16 h. `SUPPLY_WORKER_DISABLED=true` sur les instances qui ne doivent
+		// pas porter le worker (un cron système peut prendre le relais ; le
+		// verrou Mongo évite alors tout double cycle).
+		try {
+			const {
+				startSupplyWorker,
+			} = require("./services/supply/supplyWorkerService");
+			startSupplyWorker();
+		} catch (err) {
+			console.warn(
+				"⚠️ Worker d'approvisionnement non démarré:",
+				err.message,
+			);
+		}
 	})
 	.catch((err) => {
 		console.error("❌ Erreur de connexion à la base de données:", err);

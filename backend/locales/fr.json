@@ -362,7 +362,9 @@
       "payout_sent": { "title": "Reversement effectué", "message": "Votre reversement de {{amount}} a été envoyé sur votre compte mobile money." },
       "refund_sent": { "title": "Remboursement effectué", "message": "Votre remboursement de {{amount}} a été envoyé sur votre compte mobile money." },
       "refund_processed": { "title": "Remboursement traité", "message": "Votre remboursement de {{amount}} a été traité." },
-      "refund_rejected": { "title": "Remboursement rejeté", "message": "Votre demande de remboursement de {{amount}} a été rejetée." }
+      "refund_rejected": { "title": "Remboursement rejeté", "message": "Votre demande de remboursement de {{amount}} a été rejetée." },
+      "supply_delivery_reminder": { "title": "Livraison de programme à vérifier", "message": "Votre livraison « {{programName}} » est prévue le {{date}}. Vous pouvez encore l'ajuster jusqu'à 18 h." },
+      "supply_delivery_reminder_frozen": { "title": "Contenu de livraison figé", "message": "Le contenu de votre livraison « {{programName}} » du {{date}} a été figé à 18 h." }
     },
     "sent": "Notification envoyée",
     "marked_read": "Notification marquée comme lue",
@@ -740,7 +742,13 @@
     "delivery_occurrence_program_required": "Le programme de l'occurrence est requis",
     "delivery_occurrence_date_required": "La date de l'occurrence est requise",
     "delivery_occurrence_status_invalid": "Statut de l'occurrence invalide",
-    "delivery_occurrence_key_required": "La clé d'idempotence de l'occurrence est requise"
+    "delivery_occurrence_key_required": "La clé d'idempotence de l'occurrence est requise",
+    "supply_worker_key_required": "La clé du worker est requise",
+    "supply_worker_owner_required": "Le propriétaire du verrou est requis",
+    "supply_worker_token_required": "Le jeton du verrou est requis",
+    "supply_worker_lock_until_required": "La date d'expiration du verrou est requise",
+    "supply_worker_status_invalid": "Statut d'exécution invalide",
+    "supply_worker_started_required": "La date de début du cycle est requise"
   },
   "errors": {
     "server_error": "Erreur serveur interne",

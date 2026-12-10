@@ -13,7 +13,8 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch --passWithNoTests",
     "test:coverage": "jest --coverage --passWithNoTests",
-    "test:e2e": "jest tests/e2e --testTimeout=30000 --passWithNoTests"
+    "test:e2e": "jest tests/e2e --testTimeout=30000 --passWithNoTests",
+    "supply:worker": "node scripts/supply-occurrence-worker.js"
   },
   "dependencies": {
     "@emailjs/nodejs": "^5.0.2",

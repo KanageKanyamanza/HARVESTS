@@ -104,6 +104,153 @@ function normalizeOccurrenceDate(value) {
 }
 
 /**
+ * Jour 94 — génération, cut-off et rappels.
+ *
+ * Toutes les heures sont en UTC, comme les créneaux du Jour 93 : une clé
+ * d'occurrence ne dépend jamais du fuseau ni de l'heure de la journée.
+ */
+const CUT_OFF_HOUR = 18; // gel du contenu la veille à 18 h
+const REMINDER_HOUR = 16; // rappel la veille à 16 h (avant le gel)
+const DEFAULT_HORIZON_DAYS = 14;
+const MAX_GENERATION_DAYS = 366; // garde-fou : un appel ne peut pas boucler sans fin
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+/** Date calendaire à minuit UTC (retourne null pour une entrée invalide). */
+function startOfUTCDay(value) {
+	return normalizeOccurrenceDate(value);
+}
+
+/** Nouvelle date décalée de `days` jours, en conservant l'heure (UTC). */
+function addDays(value, days) {
+	if (!normalizeOccurrenceDate(value)) return null;
+	const date = value instanceof Date ? value : new Date(value);
+	return new Date(date.getTime() + days * DAY_MS);
+}
+
+/** Clé `AAAA-MM-JJ` d'une date calendaire UTC. */
+function toDateKey(value) {
+	const date = normalizeOccurrenceDate(value);
+	return date ? date.toISOString().slice(0, 10) : null;
+}
+
+/** Nom de jour anglais minuscule (vocabulaire de `WEEKDAYS`) en UTC. */
+function weekdayName(value) {
+	const date = normalizeOccurrenceDate(value);
+	return date ? WEEKDAYS[(date.getUTCDay() + 6) % 7] : null;
+}
+
+/**
+ * Ancrage d'un rythme `biweekly` : `createdAt` du programme, ou horodatage de
+ * son ObjectId pour les documents anciens. Sans ancrage stable, deux passages
+ * avec des horizons différents produiraient des semaines différentes.
+ */
+function programAnchorDate(program) {
+	if (!program) return new Date(0);
+	const fromCreated = normalizeOccurrenceDate(program.createdAt);
+	if (fromCreated) return fromCreated;
+	const id = program._id;
+	if (id && typeof id.getTimestamp === "function") {
+		const fromId = normalizeOccurrenceDate(id.getTimestamp());
+		if (fromId) return fromId;
+	}
+	return new Date(0);
+}
+
+/** Lundi UTC de la semaine de la date (les semaines sont alignées). */
+function isoWeekStart(value) {
+	const date = normalizeOccurrenceDate(value);
+	if (!date) return new Date(0);
+	return addDays(date, -((date.getUTCDay() + 6) % 7));
+}
+
+/** Index de semaine signé entre une date et l'ancrage (multiple exact de 7 j). */
+function weekIndex(value, anchor) {
+	return Math.round((isoWeekStart(value) - isoWeekStart(anchor)) / WEEK_MS);
+}
+
+/**
+ * Dates de livraison d'un programme dans l'intervalle [`from`, `to`] inclus,
+ * à minuit UTC. Le rythme `biweekly` alterne à partir de la semaine d'ancrage.
+ * Une valeur inconnue (rythme ou jour) ne génère rien : la validation du
+ * schéma du Jour 93 la refuse déjà à l'écriture.
+ */
+function occurrenceDatesBetween(program, from, to) {
+	const start = startOfUTCDay(from);
+	const end = startOfUTCDay(to);
+	if (!program || !start || !end || start > end) return [];
+
+	const limit = addDays(start, MAX_GENERATION_DAYS);
+	const cappedEnd = end > limit ? limit : end;
+	const days = new Set(
+		Array.isArray(program.deliveryDays) ? program.deliveryDays : []
+	);
+	const anchor = isoWeekStart(programAnchorDate(program));
+	const monthlyDay = Number(program.monthlyDay);
+	const result = [];
+
+	for (let date = start; date <= cappedEnd; date = addDays(date, 1)) {
+		let include = false;
+		switch (program.rhythm) {
+			case "daily":
+				include = true;
+				break;
+			case "weekly":
+				include = days.has(weekdayName(date));
+				break;
+			case "biweekly": {
+				const index = weekIndex(date, anchor);
+				const parity = ((index % 2) + 2) % 2;
+				include = days.has(weekdayName(date)) && parity === 0;
+				break;
+			}
+			case "monthly":
+				// Même borne que le modèle : 1-28, présent dans tous les mois.
+				include =
+					Number.isInteger(monthlyDay) &&
+					monthlyDay >= 1 &&
+					monthlyDay <= 28 &&
+					date.getUTCDate() === monthlyDay;
+				break;
+			default:
+				include = false;
+		}
+		if (include) result.push(date);
+	}
+	return result;
+}
+
+/** Instant du gel : minuit UTC la veille + 18 h. */
+function cutoffTimeForDate(value) {
+	const date = startOfUTCDay(value);
+	return date ? new Date(addDays(date, -1).getTime() + CUT_OFF_HOUR * 60 * 60 * 1000) : null;
+}
+
+/** Instant du rappel : minuit UTC la veille + 16 h. */
+function reminderTimeForDate(value) {
+	const date = startOfUTCDay(value);
+	return date ? new Date(addDays(date, -1).getTime() + REMINDER_HOUR * 60 * 60 * 1000) : null;
+}
+
+/** Le cut-off est atteint entre 18 h la veille et le début du jour J. */
+function isCutoffReached(date, now) {
+	const delivery = startOfUTCDay(date);
+	const instant = now instanceof Date ? now : new Date(now);
+	if (!delivery || Number.isNaN(instant?.getTime())) return false;
+	const cutoff = cutoffTimeForDate(delivery);
+	return instant >= cutoff && instant < delivery;
+}
+
+/** Le rappel est dû entre 16 h la veille et le début du jour J. */
+function isReminderDue(date, now) {
+	const delivery = startOfUTCDay(date);
+	const instant = now instanceof Date ? now : new Date(now);
+	if (!delivery || Number.isNaN(instant?.getTime())) return false;
+	const reminder = reminderTimeForDate(delivery);
+	return instant >= reminder && instant < delivery;
+}
+
+/**
  * Clé d'idempotence d'une occurrence : `<programme>:<AAAA-MM-JJ>`.
  * Une même occurrence ne peut pas être générée deux fois (Jour 94).
  */
@@ -119,9 +266,25 @@ module.exports = {
 	SUPPLY_PROGRAM_RHYTHMS,
 	SUPPLY_PROGRAM_STATUSES,
 	OCCURRENCE_STATUSES,
+	CUT_OFF_HOUR,
+	REMINDER_HOUR,
+	DEFAULT_HORIZON_DAYS,
+	MAX_GENERATION_DAYS,
 	isValidTime,
 	timeToMinutes,
 	canonicalWeekdays,
 	normalizeOccurrenceDate,
+	startOfUTCDay,
+	addDays,
+	toDateKey,
+	weekdayName,
+	programAnchorDate,
+	isoWeekStart,
+	weekIndex,
+	occurrenceDatesBetween,
+	cutoffTimeForDate,
+	reminderTimeForDate,
+	isCutoffReached,
+	isReminderDue,
 	buildOccurrenceKey,
 };

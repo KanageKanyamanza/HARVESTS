@@ -112,6 +112,13 @@ const deliveryOccurrenceSchema = new mongoose.Schema(
 			type: Date,
 			default: null,
 		},
+
+		// Rappel de 16 h (Jour 94) : réservé atomiquement avant l'envoi pour
+		// qu'un passage concurrent ou un rattrapage ne l'envoie pas deux fois.
+		reminderSentAt: {
+			type: Date,
+			default: null,
+		},
 	},
 	{ timestamps: true }
 );
@@ -121,6 +128,8 @@ const deliveryOccurrenceSchema = new mongoose.Schema(
 deliveryOccurrenceSchema.index({ program: 1, date: 1 }, { unique: true });
 // Lecture des livraisons à venir (Jour 107).
 deliveryOccurrenceSchema.index({ status: 1, date: 1 });
+// Rappels à envoyer : les occurrences déjà notifiées sont exclues (Jour 94).
+deliveryOccurrenceSchema.index({ date: 1, reminderSentAt: 1 });
 
 deliveryOccurrenceSchema.pre("validate", function () {
 	if (this.program && this.date) {
