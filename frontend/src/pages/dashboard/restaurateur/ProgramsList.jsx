@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiArrowRight, FiCalendar, FiPlus, FiShoppingBag } from "react-icons/fi";
+import { FiArrowRight, FiCalendar, FiLock, FiPlus, FiShoppingBag } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { supplyProgramService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
@@ -28,6 +28,8 @@ const ProgramsList = () => {
 	const { showError } = useNotifications();
 	const [programs, setPrograms] = useState([]);
 	const [loading, setLoading] = useState(true);
+	// 403 : offre gratuite, les programmes demandent un forfait payant.
+	const [locked, setLocked] = useState(false);
 
 	useEffect(() => {
 		let active = true;
@@ -36,8 +38,10 @@ const ProgramsList = () => {
 			.then((response) => {
 				if (active) setPrograms(response?.data?.data?.programs || []);
 			})
-			.catch(() => {
-				if (active) showError(t("supply-program:error"));
+			.catch((error) => {
+				if (!active) return;
+				if (error?.response?.status === 403) setLocked(true);
+				else showError(t("supply-program:error"));
 			})
 			.finally(() => {
 				if (active) setLoading(false);
@@ -57,7 +61,7 @@ const ProgramsList = () => {
 				highlight={t("supply-program:titleHighlight")}
 				subtitle={t("supply-program:subtitle")}
 				actions={
-					<button
+					!locked && <button
 						type="button"
 						onClick={() => navigate(`${programBase}/nouveau`)}
 						className={`${primaryButtonClass} hover:-translate-y-1`}
@@ -70,6 +74,17 @@ const ProgramsList = () => {
 
 			{loading ? (
 				<ProgramSkeleton />
+			) : locked ? (
+				<div className="bg-white/70 backdrop-blur-xl border border-orange-100 rounded-3xl p-12 text-center animate-fade-in-up">
+					<div className="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-4">
+						<FiLock className="h-9 w-9 text-orange-500" aria-hidden="true" />
+					</div>
+					<h3 className="text-lg font-black text-gray-900 mb-2">{t("supply-program:locked.title")}</h3>
+					<p className="text-gray-500 text-sm max-w-md mx-auto mb-6">{t("supply-program:locked.text")}</p>
+					<button type="button" onClick={() => navigate("/pricing")} className={primaryButtonClass}>
+						{t("supply-program:locked.cta")}
+					</button>
+				</div>
 			) : programs.length === 0 ? (
 				<div className="bg-white/50 backdrop-blur-sm border-2 border-dashed border-gray-200 rounded-3xl p-12 text-center animate-fade-in-up">
 					<div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">

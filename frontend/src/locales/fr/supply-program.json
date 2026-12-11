@@ -113,5 +113,10 @@
     "updateError": "Impossible d'enregistrer la modification.",
     "skipError": "Impossible de sauter cette livraison.",
     "statusError": "Impossible de changer le statut du programme."
+  },
+  "locked": {
+    "title": "Programmes réservés aux offres payantes",
+    "text": "Les programmes d'approvisionnement sont inclus dans les offres Standard et Premium. Passez à une offre payante pour planifier vos livraisons récurrentes.",
+    "cta": "Voir les offres"
   }
 }

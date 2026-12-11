@@ -113,5 +113,10 @@
     "updateError": "Unable to save the change.",
     "skipError": "Unable to skip this delivery.",
     "statusError": "Unable to change the programme status."
+  },
+  "locked": {
+    "title": "Programmes are part of paid plans",
+    "text": "Supply programmes are included in the Standard and Premium plans. Upgrade to a paid plan to schedule your recurring deliveries.",
+    "cta": "View plans"
   }
 }
