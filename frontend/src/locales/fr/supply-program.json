@@ -83,7 +83,9 @@
     "submit": "Créer le programme",
     "loadError": "Impossible de charger les produits.",
     "saveError": "Impossible de créer le programme. Vérifiez les champs.",
-    "missingProduct": "Ajoutez au moins un produit."
+    "missingProduct": "Ajoutez au moins un produit.",
+    "belowMinimum": "{{product}} : la quantité minimum est de {{quantity}} {{unit}}.",
+    "minimumShort": "min. {{quantity}} {{unit}}"
   },
   "list": {
     "empty": "Vous n'avez pas encore de programme.",

@@ -83,7 +83,9 @@
     "submit": "Create the programme",
     "loadError": "Unable to load the products.",
     "saveError": "Unable to create the programme. Check the fields.",
-    "missingProduct": "Add at least one product."
+    "missingProduct": "Add at least one product.",
+    "belowMinimum": "{{product}}: the minimum quantity is {{quantity}} {{unit}}.",
+    "minimumShort": "min. {{quantity}} {{unit}}"
   },
   "list": {
     "empty": "You do not have a programme yet.",

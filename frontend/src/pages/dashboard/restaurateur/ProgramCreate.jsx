@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
-import { productService, supplyProgramService } from "../../../services";
+import { supplyProgramService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
@@ -80,10 +80,16 @@ const ProgramCreate = () => {
 
 	useEffect(() => {
 		let active = true;
-		productService
-			.getProducts({ limit: 50, sort: "newest" })
+		// Catalogue du marché professionnel : uniquement les produits qu'un
+		// programme accepte (unité kg / botte / cagette / pièce, en vente), avec
+		// leur minimum de commande.
+		supplyProgramService
+			.market({ limit: 50 })
 			.then((response) => {
-				if (active) setProducts(response?.data?.data?.products || []);
+				const list = response?.data?.data?.products || [];
+				if (active) {
+					setProducts(list.filter((product) => product.eligible).map((product) => ({ ...product, _id: product.id })));
+				}
 			})
 			.catch(() => {
 				if (active) showError(t("supply-program:create.loadError"));
@@ -120,6 +126,7 @@ const ProgramCreate = () => {
 									product: product.id,
 									label: toPlainText(product.name, ""),
 									quantity,
+									minimum: Number(product.minimumOrderQuantity) || 0,
 									unit: product.unit,
 									referencePrice: Number(product.price || 0),
 								},
@@ -177,8 +184,10 @@ const ProgramCreate = () => {
 			{
 				product: product._id,
 				label: toPlainText(product.name, ""),
-				quantity: 1,
-				unit: product.saleUnitInfo?.unit || product.unit || "kg",
+				// Le serveur refuse une quantité sous le minimum : on part du minimum.
+				quantity: Math.max(Number(product.minimumOrderQuantity) || 0, 1),
+				minimum: Number(product.minimumOrderQuantity) || 0,
+				unit: product.unit || "kg",
 				referencePrice: Number(product.price || 0),
 			},
 		]);
@@ -188,6 +197,17 @@ const ProgramCreate = () => {
 		event.preventDefault();
 		if (lines.length === 0) {
 			showError(t("supply-program:create.missingProduct"));
+			return;
+		}
+		const tooLow = lines.find((line) => !(Number(line.quantity) > 0) || Number(line.quantity) < Number(line.minimum || 0));
+		if (tooLow) {
+			showError(
+				t("supply-program:create.belowMinimum", {
+					product: tooLow.label,
+					quantity: tooLow.minimum || 0.1,
+					unit: tooLow.unit,
+				})
+			);
 			return;
 		}
 		setSaving(true);
@@ -203,7 +223,7 @@ const ProgramCreate = () => {
 					city: form.city,
 					region: form.region,
 				},
-				lines: lines.map(({ label: _label, ...line }) => line),
+				lines: lines.map(({ label: _label, minimum: _minimum, ...line }) => line),
 			});
 			showSuccess(t("supply-program:saved"));
 			navigate(programBase);
@@ -445,7 +465,7 @@ const ProgramCreate = () => {
 									<span className="flex-1 text-sm text-gray-900 truncate">{line.label}</span>
 									<input
 										type="number"
-										min="0.1"
+										min={line.minimum || 0.1}
 										step="0.1"
 										className="w-20 px-3 py-1.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
 										aria-label={t("supply-program:create.quantity")}
@@ -460,7 +480,14 @@ const ProgramCreate = () => {
 											)
 										}
 									/>
-									<span className="text-xs text-gray-700">{line.unit}</span>
+									<span className="text-xs text-gray-700">
+										{line.unit}
+										{line.minimum > 0 && (
+											<span className="block text-[10px] text-gray-500">
+												{t("supply-program:create.minimumShort", { quantity: line.minimum, unit: line.unit })}
+											</span>
+										)}
+									</span>
 									<button
 										type="button"
 										onClick={() =>
