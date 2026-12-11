@@ -241,6 +241,11 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				icon: FiCalendar,
 			},
 			{
+				name: t("sidebar.market", "Marché"),
+				href: "/restaurateur/marche",
+				icon: FiCompass,
+			},
+			{
 				name: t("sidebar.myOrders", "Mes commandes"),
 				href: getOrdersRoute(user),
 				icon: ShoppingBagIcon,

@@ -177,6 +177,13 @@ router.get('/suppliers/discover', restaurateurController.discoverSuppliers);
 router.get('/suppliers/search', restaurateurController.searchSuppliers);
 router.get('/suppliers/:supplierId', restaurateurController.getSupplierDetails);
 
+// Jour 97 — marché professionnel. Même garde que les programmes : tout
+// acheteur sauf producteur, offre payante (comptes de test exemptés).
+router.use('/market', authMiddleware.protect);
+router.use('/market', authMiddleware.requireSupplyProgramAccess);
+router.get('/market', restaurateurController.listMarketProducts);
+router.get('/market/:productId', restaurateurController.getMarketProduct);
+
 // Routes pour les plats (lecture autorisée sans vérification d'email)
 
 // Routes d'écriture (nécessitent une vérification d'email)

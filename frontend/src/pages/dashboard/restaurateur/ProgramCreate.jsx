@@ -1,6 +1,6 @@
 // Jour 95 — création d'un programme depuis un modèle ou depuis le marché.
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
@@ -46,6 +46,7 @@ const TEMPLATES = [
 const ProgramCreate = () => {
 	const { t } = useTranslation(["supply-program", "common"]);
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
 	const programBase = useProgramBase();
 	const { showError, showSuccess } = useNotifications();
 	const [products, setProducts] = useState([]);
@@ -91,6 +92,47 @@ const ProgramCreate = () => {
 			active = false;
 		};
 	}, [showError, t]);
+
+	// Jour 97 — « ajouter au programme » depuis le marché : le produit et la
+	// quantité arrivent par l'URL, la ligne est préremplie une seule fois.
+	useEffect(() => {
+		const productId = searchParams.get("product");
+		if (!productId) return undefined;
+		let active = true;
+		supplyProgramService
+			.marketProduct(productId)
+			.then((response) => {
+				const product = response?.data?.data?.product;
+				if (!active || !product) return;
+				const requested = Number(searchParams.get("quantity"));
+				const minimum = Number(product.minimumOrderQuantity) || 0;
+				const quantity = Math.max(
+					Number.isFinite(requested) && requested > 0 ? requested : minimum,
+					minimum,
+					0.1
+				);
+				setLines((previous) =>
+					previous.some((line) => String(line.product) === String(product.id))
+						? previous
+						: [
+								...previous,
+								{
+									product: product.id,
+									label: toPlainText(product.name, ""),
+									quantity,
+									unit: product.unit,
+									referencePrice: Number(product.price || 0),
+								},
+						  ]
+				);
+			})
+			.catch(() => {
+				/* Le formulaire reste utilisable sans le produit prérempli. */
+			});
+		return () => {
+			active = false;
+		};
+	}, [searchParams]);
 
 	const matched = useMemo(() => {
 		const term = search.trim().toLowerCase();

@@ -155,6 +155,7 @@ const DashboardSidebarFixed = ({
 				},
 				{ name: t("sidebar.myDishes", "Mes plats"), href: getProductsRoute(user), icon: FiPackage },
 				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/restaurateur/programmes", icon: FiCalendar },
+				{ name: t("sidebar.market", "Marché"), href: "/restaurateur/marche", icon: FiGlobe },
 				{ name: t("sidebar.statistics", "Statistiques"), href: "/restaurateur/stats", icon: FaChartBar },
 				{ name: t("profile", "Profil"), href: getProfileRoute(user), icon: FiUser },
 				{ name: t("sidebar.documents", "Documents"), href: getDocumentsRoute(user), icon: FiFileText },

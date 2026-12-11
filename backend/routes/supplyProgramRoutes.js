@@ -19,6 +19,7 @@ router.use(authMiddleware.protect, authMiddleware.requireSupplyProgramAccess);
 router.get("/", programController.listPrograms);
 router.post("/", programController.createProgram);
 router.get("/:id", programController.getProgram);
+router.post("/:id/lines", programController.addLine);
 router.get("/:id/history", programController.getHistory);
 router.patch("/:id/status", programController.setStatus);
 router.patch("/:id/occurrences/:occurrenceId", programController.updateOccurrence);

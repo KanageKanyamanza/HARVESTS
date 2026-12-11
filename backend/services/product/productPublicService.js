@@ -916,6 +916,9 @@ async function getFlashSales(queryParams = {}, userLocation = null, isTestView =
 }
 
 module.exports = {
+  // Jour 97 : même périmètre de visibilité que le catalogue public, réutilisé
+  // par le marché professionnel (sandbox + boutiques masquées).
+  applyVendorVisibility,
   getAllProducts,
   getProductsByLocation,
   searchProducts,

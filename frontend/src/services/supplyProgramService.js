@@ -15,4 +15,10 @@ export const supplyProgramService = {
     apiRequest.patch(`${BASE}/${id}/occurrences/${occurrenceId}`, { lines }),
   skipOccurrence: (id, occurrenceId) =>
     apiRequest.post(`${BASE}/${id}/occurrences/${occurrenceId}/skip`),
+  // Jour 97 — marché professionnel : catalogue, fiche produit et ajout d'une
+  // ligne en un geste. Les fournisseurs viennent de l'annuaire existant
+  // (`restaurateurService.discoverSuppliers`), pas d'un nouvel annuaire.
+  market: (params = {}) => apiRequest.get("/restaurateurs/market", { params }),
+  marketProduct: (id) => apiRequest.get(`/restaurateurs/market/${id}`),
+  addLine: (id, data) => apiRequest.post(`${BASE}/${id}/lines`, data),
 };

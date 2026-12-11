@@ -12,6 +12,7 @@ const SupplyProgram = require("../../models/SupplyProgram");
 const SupplyProgramLine = require("../../models/SupplyProgramLine");
 const DeliveryOccurrence = require("../../models/DeliveryOccurrence");
 const occurrenceService = require("./occurrenceService");
+const productPublicService = require("../product/productPublicService");
 const {
 	SALE_UNITS,
 	getSaleUnitInfo,
@@ -387,6 +388,87 @@ async function updateOccurrence({
 	return result;
 }
 
+/**
+ * Jour 97 — ajoute un produit à un programme en un geste. Le prix et l'unité
+ * viennent toujours du produit (jamais du client), le minimum de commande du
+ * Jour 90 s'applique, et un produit déjà présent est refusé plutôt que doublé.
+ */
+async function addLine({
+	accountId,
+	programId,
+	productId,
+	quantity,
+	isTestView = false,
+	models = defaultModels(),
+	visibility = productPublicService.applyVendorVisibility,
+} = {}) {
+	if (!mongoose.isValidObjectId(programId)) {
+		fail("validation.supply_program_not_found", 404);
+	}
+	const program = await models.SupplyProgram.findOne({ _id: programId, account: accountId });
+	if (!program) fail("validation.supply_program_not_found", 404);
+	// Un programme en pause ou annulé ne reçoit pas de nouvelle ligne : on
+	// reprend d'abord le programme (l'interface ne propose que les actifs).
+	if ((program.status || "active") !== "active") {
+		fail("validation.supply_program_not_active", 409);
+	}
+	if (!mongoose.isValidObjectId(productId)) {
+		fail("validation.supply_program_line_product_required", 400);
+	}
+	// Même périmètre que le marché : un produit d'une boutique masquée ou
+	// d'un compte de test ne peut pas entrer dans un programme réel.
+	const productFilter = await visibility(
+		{ _id: productId, ...PURCHASABLE_PRODUCT },
+		isTestView
+	);
+	const products = await models.Product.find(
+		productFilter,
+		"price unit saleUnit minimumOrderQuantity"
+	);
+	const product = (products || []).find(
+		(entry) => String(entry?._id) === String(productId)
+	);
+	if (!product) fail("validation.supply_program_line_product_unavailable", 400);
+	const { unit, minimumOrderQuantity } = getSaleUnitInfo(product);
+	if (!SALE_UNITS.includes(unit)) fail("validation.supply_program_line_unit_invalid", 400);
+	// Sans quantité explicite (marché, un geste), on prend le minimum du
+	// produit, ou une unité quand aucun minimum n'est fixé.
+	const requested =
+		quantity === undefined || quantity === null
+			? minimumOrderQuantity > 0
+				? minimumOrderQuantity
+				: 1
+			: Number(quantity);
+	if (!Number.isFinite(requested) || requested <= 0) {
+		fail("validation.supply_program_line_quantity_invalid", 400);
+	}
+	if (!checkMinimumOrderQuantity(product, requested).ok) {
+		fail("validation.supply_program_line_below_minimum", 400);
+	}
+	const existing = await models.SupplyProgramLine.findOne({
+		program: programId,
+		product: product._id || productId,
+	});
+	if (existing) fail("validation.supply_program_line_duplicate", 409);
+	try {
+		const line = await models.SupplyProgramLine.create({
+			program: programId,
+			product: product._id || productId,
+			quantity: requested,
+			unit,
+			referencePrice: Number(product.price),
+		});
+		return { line, program };
+	} catch (error) {
+		// L'index unique (programme, produit) rattrape une double demande
+		// concurrente : le client reçoit le même refus lisible.
+		if (error?.code === 11000) {
+			fail("validation.supply_program_line_duplicate", 409);
+		}
+		throw error;
+	}
+}
+
 /** Saute une livraison, seulement avant le cut-off. */
 async function skipOccurrence({
 	accountId,
@@ -433,6 +515,7 @@ module.exports = {
 	setProgramStatus,
 	updateOccurrence,
 	skipOccurrence,
+	addLine,
 	getHistory,
 	blockErrorKey,
 };

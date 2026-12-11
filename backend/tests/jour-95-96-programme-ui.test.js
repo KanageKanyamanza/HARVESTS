@@ -393,7 +393,7 @@ describe("Jours 95-96 — C0. routes et garde-fou", () => {
 		const guards = router.stack.filter((layer) => !layer.route).map((layer) => layer.name);
 		// 10/12 : garde-fou propre aux programmes (tous acheteurs sauf producteur).
 		expect(guards).toEqual(["protect", "requireSupplyProgramAccess"]);
-		expect(router.stack.filter((layer) => layer.route)).toHaveLength(7);
+		expect(router.stack.filter((layer) => layer.route)).toHaveLength(8);
 	});
 
 	test("C0-2 liste : réponse 200 et compte du propriétaire transmis", async () => {

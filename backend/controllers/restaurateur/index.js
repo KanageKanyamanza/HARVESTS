@@ -5,6 +5,7 @@ const restaurateurDishController = require('./restaurateurDishController');
 const restaurateurOrderController = require('./restaurateurOrderController');
 const restaurateurStatsController = require('./restaurateurStatsController');
 const restaurateurSupplierController = require('./restaurateurSupplierController');
+const restaurateurMarketController = require('./restaurateurMarketController');
 const restaurateurTemporaryController = require('./restaurateurTemporaryController');
 const restaurateurUploadController = require('./restaurateurUploadController');
 
@@ -64,6 +65,10 @@ module.exports = {
   addPreferredSupplier: restaurateurSupplierController.addPreferredSupplier,
   updateSupplierRating: restaurateurSupplierController.updateSupplierRating,
   removePreferredSupplier: restaurateurSupplierController.removePreferredSupplier,
+
+  // Marché professionnel (Jour 97)
+  listMarketProducts: restaurateurMarketController.listMarketProducts,
+  getMarketProduct: restaurateurMarketController.getMarketProduct,
   
   // Temporary routes
   getRestaurantInfo: restaurateurTemporaryController.getRestaurantInfo,

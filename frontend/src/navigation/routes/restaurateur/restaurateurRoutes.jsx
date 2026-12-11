@@ -13,6 +13,10 @@ const ProgramCreate = React.lazy(
 const ProgramDetail = React.lazy(
 	() => import("../../../pages/dashboard/restaurateur/ProgramDetail"),
 );
+// Jour 97 — marché professionnel.
+const Market = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/Market"),
+);
 const RestaurateurDashboard = React.lazy(
 	() =>
 		import("../../../pages/dashboard/restaurateur/RestaurateurDashboardNew"),
@@ -71,6 +75,11 @@ export const restaurateurRoutes = [
 		path: "/restaurateur/programmes",
 		element: <ProgramsList />,
 		title: "Mes programmes",
+	},
+	{
+		path: "/restaurateur/marche",
+		element: <Market />,
+		title: "Marché professionnel",
 	},
 	{
 		path: "/restaurateur/programmes/nouveau",

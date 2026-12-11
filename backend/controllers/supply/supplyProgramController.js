@@ -29,6 +29,20 @@ exports.createProgram = catchAsync(async (req, res) => {
 	});
 });
 
+exports.addLine = catchAsync(async (req, res) => {
+	const result = await programService.addLine({
+		accountId: accountOf(req),
+		programId: req.params.id,
+		productId: req.body?.product,
+		quantity: req.body?.quantity,
+		isTestView: req.user?.isTestAccount === true,
+	});
+	res.status(201).json({
+		status: "success",
+		data: { line: result.line },
+	});
+});
+
 exports.getProgram = catchAsync(async (req, res) => {
 	const detail = await programService.getProgram({
 		accountId: accountOf(req),
