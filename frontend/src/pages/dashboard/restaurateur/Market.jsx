@@ -364,7 +364,7 @@ const Market = () => {
 							{page} / {Math.max(totalPages, 1)}
 						</p>
 					</div>
-					<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 animate-fade-in-up delay-100">
+					<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 animate-fade-in-up delay-100">
 						{products.map((product) => (
 							<article
 								key={product.id}
