@@ -35,6 +35,7 @@ import {
 	FiGlobe,
 	FiTruck,
 	FiFileText,
+	FiCalendar,
 } from "react-icons/fi";
 import { FaChartBar } from "react-icons/fa";
 import Logo from "../../assets/logo.png";
@@ -85,6 +86,7 @@ const DashboardSidebarFixed = ({
 					icon: FiHome,
 				},
 				{ name: t("sidebar.myOrders", "Mes commandes"), href: "/order-history", icon: FiShoppingBag },
+				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/consumer/programmes", icon: FiCalendar },
 				{ name: t("sidebar.myFavorites", "Mes favoris"), href: "/consumer/favorites", icon: FiHeart },
 				{ name: t("sidebar.myReviews", "Mes avis"), href: "/consumer/reviews", icon: FiStar },
 				{
@@ -126,6 +128,7 @@ const DashboardSidebarFixed = ({
 				{ name: t("sidebar.myProducts", "Mes Produits"), href: getProductsRoute(user), icon: FiPackage },
 				{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: FiShoppingBag },
 				{ name: t("sidebar.reviewsReceived", "Avis reçus"), href: "/transformer/reviews", icon: FiStar },
+				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/transformer/programmes", icon: FiCalendar },
 				{ name: t("sidebar.statistics", "Statistiques"), href: "/transformer/stats", icon: FaChartBar },
 				{ name: t("profile", "Profil"), href: getProfileRoute(user), icon: FiUser },
 				{ name: t("sidebar.documents", "Documents"), href: getDocumentsRoute(user), icon: FiFileText },
@@ -151,6 +154,7 @@ const DashboardSidebarFixed = ({
 					icon: FiShoppingBag,
 				},
 				{ name: t("sidebar.myDishes", "Mes plats"), href: getProductsRoute(user), icon: FiPackage },
+				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/restaurateur/programmes", icon: FiCalendar },
 				{ name: t("sidebar.statistics", "Statistiques"), href: "/restaurateur/stats", icon: FaChartBar },
 				{ name: t("profile", "Profil"), href: getProfileRoute(user), icon: FiUser },
 				{ name: t("sidebar.documents", "Documents"), href: getDocumentsRoute(user), icon: FiFileText },
@@ -166,6 +170,7 @@ const DashboardSidebarFixed = ({
 				},
 				{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: FiShoppingBag },
 				{ name: t("sidebar.myFleet", "Ma flotte"), href: getProductsRoute(user), icon: FiTruck },
+				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/transporter/programmes", icon: FiCalendar },
 				{
 					name: t("sidebar.statistics", "Statistiques"),
 					href: "/transporter/statistics",
@@ -190,6 +195,7 @@ const DashboardSidebarFixed = ({
 					icon: FiShoppingBag,
 				},
 				{ name: t("sidebar.myFleet", "Ma flotte"), href: "/exporter/fleet", icon: FiTruck },
+				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/exporter/programmes", icon: FiCalendar },
 				{
 					name: t("sidebar.statistics", "Statistiques"),
 					href: "/exporter/statistics",

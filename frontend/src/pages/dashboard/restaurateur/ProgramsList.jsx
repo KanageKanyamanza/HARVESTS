@@ -7,7 +7,13 @@ import { useNotifications } from "../../../hooks/useNotifications";
 import { supplyProgramService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
-import { ProgramHeader, ProgramPage, ProgramSkeleton, primaryButtonClass } from "./ProgramLayout";
+import {
+	ProgramHeader,
+	ProgramPage,
+	ProgramSkeleton,
+	primaryButtonClass,
+} from "./ProgramLayout";
+import { useProgramBase } from "./useProgramBase";
 
 const STATUS_BADGE = {
 	active: "bg-emerald-50 text-emerald-700 border-emerald-100",
@@ -18,6 +24,7 @@ const STATUS_BADGE = {
 const ProgramsList = () => {
 	const { t } = useTranslation(["supply-program", "common"]);
 	const navigate = useNavigate();
+	const programBase = useProgramBase();
 	const { showError } = useNotifications();
 	const [programs, setPrograms] = useState([]);
 	const [loading, setLoading] = useState(true);
@@ -52,7 +59,7 @@ const ProgramsList = () => {
 				actions={
 					<button
 						type="button"
-						onClick={() => navigate("/restaurateur/programmes/nouveau")}
+						onClick={() => navigate(`${programBase}/nouveau`)}
 						className={`${primaryButtonClass} hover:-translate-y-1`}
 					>
 						<FiPlus className="w-4 h-4" aria-hidden="true" />
@@ -72,7 +79,7 @@ const ProgramsList = () => {
 					<p className="text-gray-500 text-sm max-w-md mx-auto mb-6">{t("supply-program:subtitle")}</p>
 					<button
 						type="button"
-						onClick={() => navigate("/restaurateur/programmes/nouveau")}
+						onClick={() => navigate(`${programBase}/nouveau`)}
 						className="inline-flex items-center px-5 py-2.5 bg-orange-50 text-orange-700 font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-orange-100 transition-colors"
 					>
 						{t("supply-program:newProgram")}
@@ -84,7 +91,7 @@ const ProgramsList = () => {
 						<button
 							key={program.id}
 							type="button"
-							onClick={() => navigate(`/restaurateur/programmes/${program.id}`)}
+							onClick={() => navigate(`${programBase}/${program.id}`)}
 							className="group text-left bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-6 hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300"
 						>
 							<div className="flex items-start justify-between gap-3">

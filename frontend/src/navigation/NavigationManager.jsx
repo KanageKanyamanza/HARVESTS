@@ -124,6 +124,11 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 			{ name: t("cart", "Panier"), href: "/consumer/cart", icon: ShoppingCartIcon },
 			{ name: t("sidebar.myFavorites", "Mes favoris"), href: "/consumer/favorites", icon: HeartIcon },
 			{
+				name: t("sidebar.myPrograms", "Mes programmes"),
+				href: "/consumer/programmes",
+				icon: FiCalendar,
+			},
+			{
 				name: t("sidebar.myOrders", "Mes commandes"),
 				href: "/consumer/orders",
 				icon: ShoppingBagIcon,
@@ -194,6 +199,11 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				icon: FiMessageCircle,
 			},
 			{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: ShoppingBagIcon },
+			{
+				name: t("sidebar.myPrograms", "Mes programmes"),
+				href: "/transformer/programmes",
+				icon: FiCalendar,
+			},
 			{ name: t("sidebar.myProducts", "Mes Produits"), href: getProductsRoute(user), icon: PackageIcon },
 			{ name: t("sidebar.reviewsReceived", "Avis reçus"), href: "/transformer/reviews", icon: StarIcon },
 			{ name: t("sidebar.statistics", "Statistiques"), href: "/transformer/stats", icon: ChartBarIcon },
@@ -270,6 +280,11 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				href: getOrdersRoute(user),
 				icon: ShoppingBagIcon,
 			},
+			{
+				name: t("sidebar.myPrograms", "Mes programmes"),
+				href: "/exporter/programmes",
+				icon: FiCalendar,
+			},
 			{ name: t("sidebar.myFleet", "Ma flotte"), href: "/exporter/fleet", icon: TruckIcon },
 			{
 				name: t("sidebar.statistics", "Statistiques"),
@@ -300,6 +315,11 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				icon: FiMessageCircle,
 			},
 			{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: ShoppingBagIcon },
+			{
+				name: t("sidebar.myPrograms", "Mes programmes"),
+				href: "/transporter/programmes",
+				icon: FiCalendar,
+			},
 			{ name: t("sidebar.myFleet", "Ma flotte"), href: getProductsRoute(user), icon: PackageIcon },
 			{
 				name: t("sidebar.statistics", "Statistiques"),

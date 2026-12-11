@@ -4,6 +4,16 @@
 import React from "react";
 
 // Import des composants exporter (lazy loading)
+// Programmes d'approvisionnement : tous les acheteurs sauf le producteur.
+const ProgramsList = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramsList"),
+);
+const ProgramCreate = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramCreate"),
+);
+const ProgramDetail = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramDetail"),
+);
 const ExporterDashboard = React.lazy(
 	() => import("../../../pages/dashboard/exporter/ExporterDashboardNew"),
 );
@@ -44,6 +54,21 @@ export const exporterRoutes = [
 		path: "/exporter/dashboard",
 		element: <ExporterDashboard />,
 		title: "Tableau de bord",
+	},
+	{
+		path: "/exporter/programmes",
+		element: <ProgramsList />,
+		title: "Mes programmes",
+	},
+	{
+		path: "/exporter/programmes/nouveau",
+		element: <ProgramCreate />,
+		title: "Nouveau programme",
+	},
+	{
+		path: "/exporter/programmes/:id",
+		element: <ProgramDetail />,
+		title: "Programme",
 	},
 	{
 		path: "/exporter/messages",

@@ -32,4 +32,35 @@ function hasB2bAccess(user) {
 	return rank !== undefined && rank >= B2B_ACCESS_RANK[B2B_MIN_ACCESS];
 }
 
-module.exports = { B2B_ACCESS_RANK, B2B_MIN_ACCESS, hasB2bAccess };
+/**
+ * Programmes d'approvisionnement : ouverts à tous les acheteurs sauf les
+ * producteurs (décision utilisateur du 10/12/2026). L'offre reste payante :
+ * même seuil d'abonnement que le reste du B2B, et tous les comptes de test de
+ * ces rôles sont exemptés pour la recette.
+ */
+const SUPPLY_PROGRAM_ROLES = Object.freeze([
+	"restaurateur",
+	"transformer",
+	"consumer",
+	"exporter",
+	"transporter",
+]);
+
+function canHaveSupplyPrograms(user) {
+	return Boolean(user) && SUPPLY_PROGRAM_ROLES.includes(user.userType);
+}
+
+function hasSupplyProgramAccess(user) {
+	if (!canHaveSupplyPrograms(user)) return false;
+	if (user.isTestAccount === true) return true;
+	return hasB2bAccess(user);
+}
+
+module.exports = {
+	B2B_ACCESS_RANK,
+	B2B_MIN_ACCESS,
+	SUPPLY_PROGRAM_ROLES,
+	hasB2bAccess,
+	canHaveSupplyPrograms,
+	hasSupplyProgramAccess,
+};

@@ -4,6 +4,16 @@
 import React from "react";
 
 // Import des composants consumer (lazy loading)
+// Programmes d'approvisionnement : tous les acheteurs sauf le producteur.
+const ProgramsList = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramsList"),
+);
+const ProgramCreate = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramCreate"),
+);
+const ProgramDetail = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramDetail"),
+);
 const ConsumerDashboard = React.lazy(
 	() => import("../../../pages/dashboard/consumer/ConsumerDashboard.jsx"),
 );
@@ -47,6 +57,21 @@ export const consumerRoutes = [
 		path: "/consumer/dashboard",
 		element: <ConsumerDashboard />,
 		title: "Tableau de bord",
+	},
+	{
+		path: "/consumer/programmes",
+		element: <ProgramsList />,
+		title: "Mes programmes",
+	},
+	{
+		path: "/consumer/programmes/nouveau",
+		element: <ProgramCreate />,
+		title: "Nouveau programme",
+	},
+	{
+		path: "/consumer/programmes/:id",
+		element: <ProgramDetail />,
+		title: "Programme",
 	},
 	{
 		path: "/consumer/cart",

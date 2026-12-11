@@ -361,6 +361,10 @@ jest.mock("../controllers/auth/authMiddleware", () => ({
 	requireB2bAccess: function requireB2bAccess(req, res, next) {
 		next();
 	},
+	// 10/12 : garde-fou propre aux programmes (tous acheteurs sauf producteur).
+	requireSupplyProgramAccess: function requireSupplyProgramAccess(req, res, next) {
+		next();
+	},
 }));
 
 describe("Jours 95-96 — C0. routes et garde-fou", () => {
@@ -385,9 +389,10 @@ describe("Jours 95-96 — C0. routes et garde-fou", () => {
 		return app;
 	};
 
-	test("C0-1 toutes les routes passent par protect + requireB2bAccess", () => {
+	test("C0-1 toutes les routes passent par protect + requireSupplyProgramAccess", () => {
 		const guards = router.stack.filter((layer) => !layer.route).map((layer) => layer.name);
-		expect(guards).toEqual(["protect", "requireB2bAccess"]);
+		// 10/12 : garde-fou propre aux programmes (tous acheteurs sauf producteur).
+		expect(guards).toEqual(["protect", "requireSupplyProgramAccess"]);
 		expect(router.stack.filter((layer) => layer.route)).toHaveLength(7);
 	});
 

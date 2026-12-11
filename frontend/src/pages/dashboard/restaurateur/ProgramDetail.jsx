@@ -18,6 +18,7 @@ import {
 	secondaryButtonClass,
 	sectionTitleClass,
 } from "./ProgramLayout";
+import { useProgramBase } from "./useProgramBase";
 
 const inputClass =
 	"w-20 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-900 text-right focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 disabled:bg-gray-100 disabled:text-gray-500";
@@ -54,6 +55,7 @@ const ProgramDetail = () => {
 	const { id } = useParams();
 	const { t } = useTranslation(["supply-program", "common"]);
 	const navigate = useNavigate();
+	const programBase = useProgramBase();
 	const { showError, showSuccess } = useNotifications();
 	const [detail, setDetail] = useState(null);
 	const [history, setHistory] = useState([]);
@@ -164,7 +166,7 @@ const ProgramDetail = () => {
 	if (!detail) {
 		return (
 			<ProgramPage>
-				<BackLink onClick={() => navigate("/restaurateur/programmes")}>
+				<BackLink onClick={() => navigate(programBase)}>
 					{t("supply-program:backToPrograms")}
 				</BackLink>
 				<div className="bg-white/50 backdrop-blur-sm border-2 border-dashed border-gray-200 rounded-3xl p-12 text-center">
@@ -176,7 +178,7 @@ const ProgramDetail = () => {
 
 	return (
 		<ProgramPage>
-			<BackLink onClick={() => navigate("/restaurateur/programmes")}>
+			<BackLink onClick={() => navigate(programBase)}>
 				{t("supply-program:backToPrograms")}
 			</BackLink>
 

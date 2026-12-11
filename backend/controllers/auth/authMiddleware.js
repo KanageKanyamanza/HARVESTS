@@ -3,7 +3,11 @@ const { promisify } = require("util");
 const User = require("../../models/User");
 const catchAsync = require("../../utils/catchAsync");
 const AppError = require("../../utils/appError");
-const { hasB2bAccess } = require("../../utils/b2bAccess");
+const {
+	hasB2bAccess,
+	canHaveSupplyPrograms,
+	hasSupplyProgramAccess,
+} = require("../../utils/b2bAccess");
 
 /**
  * Middleware de protection des routes
@@ -151,6 +155,24 @@ exports.requireB2bAccess = (req, res, next) => {
 		return next(new AppError("auth.not_logged_in", 401));
 	}
 	if (!hasB2bAccess(req.user)) {
+		return next(new AppError("auth.b2b_access_required", 403));
+	}
+	next();
+};
+
+/**
+ * Programmes d'approvisionnement : tout acheteur sauf le producteur, avec
+ * l'offre B2B (comptes de test exemptés). Le rôle est contrôlé avant l'offre
+ * pour que le message explique la vraie raison du refus.
+ */
+exports.requireSupplyProgramAccess = (req, res, next) => {
+	if (!req.user) {
+		return next(new AppError("auth.not_logged_in", 401));
+	}
+	if (!canHaveSupplyPrograms(req.user)) {
+		return next(new AppError("auth.supply_program_role_forbidden", 403));
+	}
+	if (!hasSupplyProgramAccess(req.user)) {
 		return next(new AppError("auth.b2b_access_required", 403));
 	}
 	next();

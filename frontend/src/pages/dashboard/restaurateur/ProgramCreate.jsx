@@ -18,6 +18,7 @@ import {
 	primaryButtonClass,
 	sectionTitleClass,
 } from "./ProgramLayout";
+import { useProgramBase } from "./useProgramBase";
 
 const RHYTHMS = ["daily", "weekly", "biweekly", "monthly"];
 const WEEKDAYS = [
@@ -43,6 +44,7 @@ const TEMPLATES = [
 const ProgramCreate = () => {
 	const { t } = useTranslation(["supply-program", "common"]);
 	const navigate = useNavigate();
+	const programBase = useProgramBase();
 	const { showError, showSuccess } = useNotifications();
 	const [products, setProducts] = useState([]);
 	const [search, setSearch] = useState("");
@@ -147,7 +149,7 @@ const ProgramCreate = () => {
 				lines: lines.map(({ label: _label, ...line }) => line),
 			});
 			showSuccess(t("supply-program:saved"));
-			navigate("/restaurateur/programmes");
+			navigate(programBase);
 		} catch (error) {
 			showError(error.response?.data?.message || t("supply-program:create.saveError"));
 		} finally {
@@ -157,7 +159,7 @@ const ProgramCreate = () => {
 
 	return (
 		<ProgramPage>
-			<BackLink onClick={() => navigate("/restaurateur/programmes")}>
+			<BackLink onClick={() => navigate(programBase)}>
 				{t("supply-program:backToPrograms")}
 			</BackLink>
 			<ProgramHeader

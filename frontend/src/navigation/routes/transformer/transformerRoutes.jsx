@@ -4,6 +4,16 @@
 import React from "react";
 
 // Import des composants transformer (lazy loading)
+// Programmes d'approvisionnement : tous les acheteurs sauf le producteur.
+const ProgramsList = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramsList"),
+);
+const ProgramCreate = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramCreate"),
+);
+const ProgramDetail = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/ProgramDetail"),
+);
 const TransformerDashboard = React.lazy(
 	() => import("../../../pages/dashboard/transformer/TransformerDashboardNew"),
 );
@@ -47,6 +57,21 @@ export const transformerRoutes = [
 		path: "/transformer/dashboard",
 		element: <TransformerDashboard />,
 		title: "Tableau de bord",
+	},
+	{
+		path: "/transformer/programmes",
+		element: <ProgramsList />,
+		title: "Mes programmes",
+	},
+	{
+		path: "/transformer/programmes/nouveau",
+		element: <ProgramCreate />,
+		title: "Nouveau programme",
+	},
+	{
+		path: "/transformer/programmes/:id",
+		element: <ProgramDetail />,
+		title: "Programme",
 	},
 	{
 		path: "/transformer/messages",

@@ -132,6 +132,7 @@
     "account_disabled": "Votre compte a été désactivé",
     "account_suspended_temp": "Votre compte est temporairement suspendu",
     "forbidden_action": "Vous n'avez pas la permission d'effectuer cette action",
+    "supply_program_role_forbidden": "Les programmes d'approvisionnement sont réservés aux comptes acheteurs (restaurateur, transformateur, consommateur, exportateur, transporteur).",
     "b2b_access_required": "Votre offre ne donne pas accès à l'approvisionnement professionnel. Passez à une offre supérieure pour y accéder.",
     "verification_required": "Cette fonctionnalité nécessite la vérification de votre e-mail",
     "verification_required_action": "Cette action nécessite la vérification de votre e-mail",
