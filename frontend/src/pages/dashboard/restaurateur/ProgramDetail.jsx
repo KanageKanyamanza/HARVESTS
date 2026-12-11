@@ -11,6 +11,7 @@ import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
 	ProgramHeader,
+	ProgramLockedPage,
 	ProgramPage,
 	ProgramSkeleton,
 	cardClass,
@@ -18,7 +19,7 @@ import {
 	secondaryButtonClass,
 	sectionTitleClass,
 } from "./ProgramLayout";
-import { useProgramBase } from "./useProgramBase";
+import { isPlanRequired, useProgramBase } from "./useProgramBase";
 
 const inputClass =
 	"w-20 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-900 text-right focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 disabled:bg-gray-100 disabled:text-gray-500";
@@ -60,6 +61,7 @@ const ProgramDetail = () => {
 	const [detail, setDetail] = useState(null);
 	const [history, setHistory] = useState([]);
 	const [loading, setLoading] = useState(true);
+	const [locked, setLocked] = useState(false);
 	const [draft, setDraft] = useState([]);
 	const [saving, setSaving] = useState(false);
 
@@ -82,8 +84,9 @@ const ProgramDetail = () => {
 					referencePrice: line.referencePrice,
 				})),
 			})));
-		} catch {
-			showError(t("supply-program:detail.loadError"));
+		} catch (error) {
+			if (isPlanRequired(error)) setLocked(true);
+			else showError(t("supply-program:detail.loadError"));
 		} finally {
 			setLoading(false);
 		}
@@ -162,6 +165,8 @@ const ProgramDetail = () => {
 			</ProgramPage>
 		);
 	}
+
+	if (locked) return <ProgramLockedPage />;
 
 	if (!detail) {
 		return (

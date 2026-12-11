@@ -2,7 +2,9 @@
 // pages restaurateur (DishesManagement, AddDish, DishDetail) : fond à halos,
 // sur-titre orange, titre en dégradé, cartes translucides.
 import React from "react";
-import { FiArrowLeft } from "react-icons/fi";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { FiArrowLeft, FiLock } from "react-icons/fi";
 
 export const inputClass =
 	"w-full px-4 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all";
@@ -74,5 +76,37 @@ export function ProgramSkeleton() {
 				<div key={key} className="h-44 rounded-[1.5rem] bg-white/60 border border-white/60" />
 			))}
 		</div>
+	);
+}
+
+export function ProgramLocked() {
+	const { t } = useTranslation("supply-program");
+	const navigate = useNavigate();
+	return (
+		<div className="bg-white/70 backdrop-blur-xl border border-orange-100 rounded-3xl p-12 text-center animate-fade-in-up">
+			<div className="w-20 h-20 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-4">
+				<FiLock className="h-9 w-9 text-orange-500" aria-hidden="true" />
+			</div>
+			<h3 className="text-lg font-black text-gray-900 mb-2">{t("locked.title")}</h3>
+			<p className="text-gray-500 text-sm max-w-md mx-auto mb-6">{t("locked.text")}</p>
+			<button type="button" onClick={() => navigate("/pricing")} className={primaryButtonClass}>
+				{t("locked.cta")}
+			</button>
+		</div>
+	);
+}
+
+export function ProgramLockedPage() {
+	const { t } = useTranslation("supply-program");
+	return (
+		<ProgramPage>
+			<ProgramHeader
+				eyebrow={t("eyebrow")}
+				title={t("titleStart")}
+				highlight={t("titleHighlight")}
+				subtitle={t("subtitle")}
+			/>
+			<ProgramLocked />
+		</ProgramPage>
 	);
 }

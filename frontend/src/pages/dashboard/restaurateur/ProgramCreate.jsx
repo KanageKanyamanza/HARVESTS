@@ -11,14 +11,16 @@ import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
 	ProgramHeader,
+	ProgramLockedPage,
 	ProgramPage,
+	ProgramSkeleton,
 	cardClass,
 	inputClass,
 	labelClass,
 	primaryButtonClass,
 	sectionTitleClass,
 } from "./ProgramLayout";
-import { useProgramBase } from "./useProgramBase";
+import { isPlanRequired, useProgramBase } from "./useProgramBase";
 
 const RHYTHMS = ["daily", "weekly", "biweekly", "monthly"];
 const WEEKDAYS = [
@@ -61,6 +63,19 @@ const ProgramCreate = () => {
 	});
 	const [lines, setLines] = useState([]);
 	const [saving, setSaving] = useState(false);
+	// "checking" | "ok" | "locked" : un compte gratuit ne voit pas le formulaire.
+	const [access, setAccess] = useState("checking");
+
+	useEffect(() => {
+		let active = true;
+		supplyProgramService
+			.list()
+			.then(() => active && setAccess("ok"))
+			.catch((error) => active && setAccess(isPlanRequired(error) ? "locked" : "ok"));
+		return () => {
+			active = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		let active = true;
@@ -151,11 +166,21 @@ const ProgramCreate = () => {
 			showSuccess(t("supply-program:saved"));
 			navigate(programBase);
 		} catch (error) {
+			if (isPlanRequired(error)) return setAccess("locked");
 			showError(error.response?.data?.message || t("supply-program:create.saveError"));
 		} finally {
 			setSaving(false);
 		}
 	};
+
+	if (access === "locked") return <ProgramLockedPage />;
+	if (access === "checking") {
+		return (
+			<ProgramPage>
+				<ProgramSkeleton />
+			</ProgramPage>
+		);
+	}
 
 	return (
 		<ProgramPage>
