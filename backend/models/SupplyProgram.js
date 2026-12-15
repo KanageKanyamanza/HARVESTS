@@ -176,6 +176,28 @@ const supplyProgramSchema = new mongoose.Schema(
 			},
 			default: "active",
 		},
+
+		// Jour 98 — abonnement à un panier. Les champs sont optionnels : les
+		// anciens programmes composés par le client restent lisibles. Le contenu
+		// du panier est recopié dans l'occurrence au gel (Jour 100), d'où la
+		// version mémorisée ici.
+		basket: {
+			type: mongoose.Schema.Types.ObjectId,
+			ref: "Basket",
+		},
+		basketVersion: {
+			type: Number,
+			min: [1, "validation.supply_program_basket_version_invalid"],
+		},
+		basketQuantity: {
+			type: Number,
+			default: 1,
+			min: [1, "validation.supply_program_basket_quantity_invalid"],
+			validate: {
+				validator: Number.isInteger,
+				message: "validation.supply_program_basket_quantity_invalid",
+			},
+		},
 	},
 	{ timestamps: true }
 );

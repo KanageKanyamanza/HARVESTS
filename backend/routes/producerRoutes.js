@@ -1,6 +1,7 @@
 const express = require('express');
 const producerController = require('../controllers/producerController');
 const authMiddleware = require('../controllers/auth/authMiddleware');
+const basketController = require('../controllers/supply/basketController');
 const { uploadLimiter, fileTypeValidation, fileSizeValidation } = require('../middleware/security');
 
 /**
@@ -278,5 +279,13 @@ router.route('/me/documents')
 router.route('/me/delivery-settings')
   .get(producerController.getDeliverySettings)
   .patch(producerController.updateDeliverySettings);
+
+// Jour 98 — paniers composés par le producteur (après vérification d'email)
+router.get('/me/baskets', basketController.listOwnBaskets);
+router.post('/me/baskets', basketController.createBasket);
+router.patch('/me/baskets/:basketId/status', basketController.setBasketStatus);
+router.post('/me/baskets/:basketId/duplicate', basketController.duplicateBasket);
+router.get('/me/baskets/:basketId', basketController.getBasket);
+router.patch('/me/baskets/:basketId', basketController.updateBasket);
 
 module.exports = router;
