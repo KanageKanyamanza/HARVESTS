@@ -14,6 +14,7 @@ const adminAnalyticsController = require("../controllers/admin/adminAnalyticsCon
 const adminSettingsController = require("../controllers/admin/adminSettingsController");
 const adminAuditController = require("../controllers/admin/adminAuditController");
 const adminGlossaryController = require("../controllers/admin/adminGlossaryController");
+const basketController = require("../controllers/supply/basketController");
 
 /**
  * @swagger
@@ -384,5 +385,18 @@ router.get(
 	adminAuthController.restrictTo("super-admin", "admin"),
 	adminAuditController.getAuditLogs,
 );
+
+// ========================================
+// PANIERS (Jour 98) — composition par l'admin
+// ========================================
+// Préfixe dédié : aucune route paramétrée existante ne peut intercepter
+// `/baskets` ; les sous-chemins spécifiques précèdent `/baskets/:basketId`.
+
+router.get("/baskets", basketController.adminListBaskets);
+router.post("/baskets", basketController.adminCreateBasket);
+router.patch("/baskets/:basketId/status", basketController.adminSetBasketStatus);
+router.post("/baskets/:basketId/duplicate", basketController.adminDuplicateBasket);
+router.get("/baskets/:basketId", basketController.adminGetBasket);
+router.patch("/baskets/:basketId", basketController.adminUpdateBasket);
 
 module.exports = router;
