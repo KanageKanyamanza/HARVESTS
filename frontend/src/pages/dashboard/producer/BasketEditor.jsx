@@ -7,6 +7,7 @@ import { FiPackage, FiPlus, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { producerService } from "../../../services";
 import { basketService } from "../../../services/basketService";
+import { productService } from "../../../services/productService";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
@@ -646,7 +647,7 @@ const producerCatalog = {
 		return response?.data?.data?.products || response?.data?.products || response?.data || [];
 	},
 	get: async (productId) => {
-		const response = await producerService.getProduct(productId);
+		const response = await productService.getProduct(productId);
 		const payload = response?.data;
 		return payload?.data?.product || payload?.product || payload || null;
 	},
