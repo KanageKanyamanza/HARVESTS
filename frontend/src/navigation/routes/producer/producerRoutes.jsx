@@ -47,6 +47,16 @@ const CropAdvice = React.lazy(
 const CropAdviceDetail = React.lazy(
 	() => import("../../../pages/dashboard/producer/CropAdviceDetail"),
 );
+// Jour 99 — écrans de composition des paniers.
+const BasketsList = React.lazy(
+	() => import("../../../pages/dashboard/producer/BasketsList"),
+);
+const BasketEditor = React.lazy(
+	() => import("../../../pages/dashboard/producer/BasketEditor"),
+);
+const BasketDetail = React.lazy(
+	() => import("../../../pages/dashboard/producer/BasketDetail"),
+);
 
 export const producerRoutes = [
 	{
@@ -63,6 +73,26 @@ export const producerRoutes = [
 		path: "/producer/products",
 		element: <MyProducts />,
 		title: "Mes produits",
+	},
+	{
+		path: "/producer/baskets",
+		element: <BasketsList />,
+		title: "Mes paniers",
+	},
+	{
+		path: "/producer/baskets/new",
+		element: <BasketEditor />,
+		title: "Nouveau panier",
+	},
+	{
+		path: "/producer/baskets/:id",
+		element: <BasketDetail />,
+		title: "Détail du panier",
+	},
+	{
+		path: "/producer/baskets/:id/edit",
+		element: <BasketEditor />,
+		title: "Modifier le panier",
 	},
 	{
 		path: "/producer/products/add",

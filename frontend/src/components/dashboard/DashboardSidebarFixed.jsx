@@ -108,6 +108,7 @@ const DashboardSidebarFixed = ({
 					icon: FiHome,
 				},
 				{ name: t("sidebar.myProducts", "Mes Produits"), href: getProductsRoute(user), icon: FiPackage },
+				{ name: t("basket:menu.myBaskets", "Mes paniers"), href: "/producer/baskets", icon: FiShoppingBag },
 				// { name: 'Ajouter produit', href: getAddProductRoute(user), icon: FiPlus },
 				{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: FiShoppingBag },
 				{ name: t("sidebar.reviewsReceived", "Avis reçus"), href: "/producer/reviews", icon: FiStar },

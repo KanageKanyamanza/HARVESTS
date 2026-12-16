@@ -162,6 +162,7 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				icon: FiMessageCircle,
 			},
 			{ name: t("sidebar.myProducts", "Mes Produits"), href: getProductsRoute(user), icon: PackageIcon },
+			{ name: t("basket:menu.myBaskets", "Mes paniers"), href: "/producer/baskets", icon: FiShoppingBag },
 			{
 				name: t("sidebar.addProduct", "Ajouter produit"),
 				href: getAddProductRoute(user),

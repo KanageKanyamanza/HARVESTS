@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../hooks/useAuth";
 import {
 	LayoutDashboard,
 	Users,
 	Package,
 	ShoppingCart,
+	ShoppingBasket,
 	BarChart3,
 	Settings,
 	Bell,
@@ -36,6 +38,7 @@ import pushService from "../../services/pushService";
 const AdminLayout = ({ children }) => {
 	const { user, logout } = useAuth();
 	const location = useLocation();
+	const { t } = useTranslation("basket");
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 	const [showPushBanner, setShowPushBanner] = useState(false);
@@ -94,6 +97,12 @@ const AdminLayout = ({ children }) => {
 			href: "/admin/products",
 			icon: Package,
 			current: location.pathname.startsWith("/admin/products"),
+		},
+		{
+			name: t("menu.adminBaskets"),
+			href: "/admin/baskets",
+			icon: ShoppingBasket,
+			current: location.pathname.startsWith("/admin/baskets"),
 		},
 		{
 			name: "Plats restaurateurs",

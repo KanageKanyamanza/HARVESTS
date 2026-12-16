@@ -26,6 +26,8 @@ import frSettings from "../locales/fr/settings.json";
 import frPayment from "../locales/fr/payment.json";
 // Jours 95-96 — espace dédié aux écrans « Mon programme ».
 import frSupplyProgram from "../locales/fr/supply-program.json";
+// Jour 99 — écrans de composition des paniers (producteur + admin).
+import frBasket from "../locales/fr/basket.json";
 
 import enCommon from "../locales/en/common.json";
 import enNavigation from "../locales/en/navigation.json";
@@ -42,6 +44,7 @@ import enProfile from "../locales/en/profile.json";
 import enSettings from "../locales/en/settings.json";
 import enPayment from "../locales/en/payment.json";
 import enSupplyProgram from "../locales/en/supply-program.json";
+import enBasket from "../locales/en/basket.json";
 
 export const NAMESPACES = [
 	"common",
@@ -59,6 +62,7 @@ export const NAMESPACES = [
 	"settings",
 	"payment",
 	"supply-program",
+	"basket",
 ];
 
 // Configuration des ressources de traduction
@@ -79,6 +83,7 @@ const resources = {
 		settings: frSettings,
 		payment: frPayment,
 		"supply-program": frSupplyProgram,
+		basket: frBasket,
 	},
 	en: {
 		common: enCommon,
@@ -96,6 +101,7 @@ const resources = {
 		settings: enSettings,
 		payment: enPayment,
 		"supply-program": enSupplyProgram,
+		basket: enBasket,
 	},
 };
 

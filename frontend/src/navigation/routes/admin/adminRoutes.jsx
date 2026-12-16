@@ -87,6 +87,16 @@ const AdminEmailComposer = React.lazy(() =>
 const AdminEmailImport = React.lazy(() =>
 	import("../../../pages/admin/AdminEmailImport")
 );
+// Jour 99 — gestion des paniers (vue admin).
+const AdminBaskets = React.lazy(() =>
+	import("../../../pages/admin/AdminBaskets")
+);
+const AdminBasketEditor = React.lazy(() =>
+	import("../../../pages/admin/AdminBasketEditor")
+);
+const AdminBasketDetail = React.lazy(() =>
+	import("../../../pages/admin/AdminBasketDetail")
+);
 
 export const adminRoutes = [
 	{
@@ -113,6 +123,26 @@ export const adminRoutes = [
 		path: "/admin/products/:id",
 		element: <ProductDetails />,
 		title: "Détails du produit",
+	},
+	{
+		path: "/admin/baskets",
+		element: <AdminBaskets />,
+		title: "Gestion des paniers",
+	},
+	{
+		path: "/admin/baskets/new",
+		element: <AdminBasketEditor />,
+		title: "Nouveau panier",
+	},
+	{
+		path: "/admin/baskets/:id",
+		element: <AdminBasketDetail />,
+		title: "Détail du panier",
+	},
+	{
+		path: "/admin/baskets/:id/edit",
+		element: <AdminBasketEditor />,
+		title: "Modifier le panier",
 	},
 	{
 		path: "/admin/dishes",

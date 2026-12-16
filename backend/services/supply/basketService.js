@@ -13,6 +13,9 @@ const mongoose = require("mongoose");
 const AppError = require("../../utils/appError");
 const Basket = require("../../models/Basket");
 const Product = require("../../models/Product");
+const SupplyProgram = require("../../models/SupplyProgram");
+const Seasonality = require("../../models/Seasonality");
+const { summarize } = require("../../services/product/seasonalityService");
 const {
 	SALE_UNITS,
 	getSaleUnitInfo,
@@ -32,7 +35,7 @@ const PURCHASABLE_PRODUCT = {
 	isPublic: { $ne: false },
 };
 
-const defaultModels = () => ({ Basket, Product });
+const defaultModels = () => ({ Basket, Product, SupplyProgram, Seasonality });
 
 const fail = (message, statusCode) => {
 	throw new AppError(message, statusCode);
@@ -333,13 +336,17 @@ async function listOwnBaskets({ actor, status, models = defaultModels() } = {}) 
 		}
 		filter.status = status;
 	}
-	return models.Basket.find(filter);
+	const baskets = await models.Basket.find(filter);
+	return Promise.all(
+		(baskets || []).map((basket) => buildView(basket, models, { owner: true }))
+	);
 }
 
 /** Détail d'un panier pour son créateur (producteur) ou un admin. */
 async function getBasket({ actor, basketId, models = defaultModels() } = {}) {
 	assertActor(actor);
-	return loadOwnedBasket({ actor, basketId, models });
+	const basket = await loadOwnedBasket({ actor, basketId, models });
+	return buildView(basket, models, { owner: true });
 }
 
 const displayName = (name) => {
@@ -364,8 +371,68 @@ async function productInfo(models, ids) {
 	}
 }
 
-/** Vue acheteur : contenu lisible, total indicatif et poids si calculable. */
-async function publicView(basket, models) {
+/** Saisonnalité publique par ligne, résumée via seasonalityService.summarize.
+ *  Lecture optionnelle : sans modèle Seasonality, chaque ligne porte `null`. */
+async function seasonalityForLines(models, lines) {
+	const empty = lines.map(() => null);
+	const ids = lines.map((line) => line.product).filter(Boolean);
+	if (!models.Seasonality?.find || ids.length === 0) return empty;
+
+	let docs;
+	try {
+		docs = await models.Seasonality.find({ product: { $in: ids } })
+			.populate({
+				path: "substitutions.product",
+				select: "name price unit saleUnit images",
+				match: { status: "approved", isActive: true, isPublic: { $ne: false } },
+			})
+			.lean();
+	} catch {
+		return empty;
+	}
+
+	const byProduct = new Map(
+		(docs || []).map((doc) => [String(doc.product), doc])
+	);
+
+	return lines.map((line) => {
+		const doc = byProduct.get(String(line.product));
+		if (!doc) return null;
+		const summary = summarize(doc);
+		if (!summary) return null;
+
+		// Le populate peut avoir écarté un substitut privé (`product: null`) :
+		// il ne doit apparaître ni dans le map ni dans la vue.
+		const byId = new Map(
+			(doc.substitutions || [])
+				.filter((entry) => entry?.product)
+				.map((entry) => [
+					String(entry.product._id || entry.product),
+					{
+						name: displayName(entry.product.name),
+						price: entry.product.price,
+					},
+				])
+		);
+		return {
+			...summary,
+			substitutions: (summary.substitutions || []).map((substitution) => {
+				const id = String(substitution.product?._id || substitution.product);
+				const info = byId.get(id) || {};
+				return {
+					product: id,
+					name: info.name,
+					price: info.price,
+					priceDifference: substitution.priceDifference,
+				};
+			}),
+		};
+	});
+}
+
+/** Construction partagée des vues. Sans `owner`, contrat acheteur exact ;
+ *  avec `owner`, ajoute statut/créateur/abonnés et la saisonnalité par ligne. */
+async function buildView(basket, models, { owner = false } = {}) {
 	const current = basketData(basket);
 	const lines = current.lines || [];
 	const infos = await productInfo(
@@ -417,6 +484,24 @@ async function publicView(basket, models) {
 			) * 1000
 		) / 1000;
 	}
+
+	if (owner) {
+		const seasonalities = await seasonalityForLines(models, lines);
+		view.lines = view.lines.map((line, index) => ({
+			...line,
+			seasonality: seasonalities[index],
+		}));
+		view.status = current.status;
+		view.creator = current.creator;
+		view.subscriberCount = models.SupplyProgram?.countDocuments
+			? Number(
+					await models.SupplyProgram.countDocuments({
+						basket: current._id,
+						status: "active",
+					})
+			  )
+			: 0;
+	}
 	return view;
 }
 
@@ -434,7 +519,7 @@ async function listPublishedBaskets({ filters = {}, models = defaultModels() } =
 	const published = (baskets || []).filter(
 		(basket) => (basketData(basket).status || "") === "published"
 	);
-	return Promise.all(published.map((basket) => publicView(basket, models)));
+	return Promise.all(published.map((basket) => buildView(basket, models)));
 }
 
 /** Fiche acheteur : un panier masqué, brouillon ou archivé est introuvable. */
@@ -449,7 +534,7 @@ async function getPublishedBasket({ basketId, models = defaultModels() } = {}) {
 	if (!basket || (basketData(basket).status || "") !== "published") {
 		fail("validation.basket_not_found", 404);
 	}
-	return publicView(basket, models);
+	return buildView(basket, models);
 }
 
 module.exports = {
@@ -461,6 +546,7 @@ module.exports = {
 	getBasket,
 	listPublishedBaskets,
 	getPublishedBasket,
+	buildView,
 	resolveLines,
 	defaultModels,
 };
