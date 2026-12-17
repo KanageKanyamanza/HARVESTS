@@ -220,12 +220,20 @@ describe("Panier : suppression", () => {
 
 	test("D3 un producteur ne supprime pas le panier d'un autre (404) ; l'admin peut supprimer un panier admin", async () => {
 		const other = basket({ creator: { kind: "producer", producer: producerB } });
-		const mine = basket({ creator: { kind: "admin", admin } });
+		const mine = basket({ status: "hidden", creator: { kind: "admin", admin } });
 		const models = storeFor({ baskets: [other, mine] });
 		const error = await errorOf(basketService.deleteBasket({ actor: producerActor, basketId: String(other._id), models }));
 		expect(error).toMatchObject({ statusCode: 404 });
 		await basketService.deleteBasket({ actor: adminActor, basketId: String(mine._id), models });
 		expect(models.store.map((x) => x.name)).toEqual([other.name]);
+	});
+
+	test("D5 un panier publié n'est pas supprimable (409) : il faut d'abord le masquer", async () => {
+		const b = basket({ status: "published" });
+		const models = storeFor({ baskets: [b] });
+		const error = await errorOf(basketService.deleteBasket({ actor: producerActor, basketId: String(b._id), models }));
+		expect(error).toMatchObject({ statusCode: 409, message: "validation.basket_delete_published" });
+		expect(models.store).toHaveLength(1);
 	});
 
 	test("D4 routes DELETE producteur et admin montées", () => {
@@ -308,7 +316,7 @@ describe("Programme : désabonnement", () => {
 	test("U4 nouvelles clés traduites fr/en", () => {
 		const fr = require("../locales/fr.json");
 		const en = require("../locales/en.json");
-		for (const key of ["supply_program_cancelled", "basket_has_subscriptions"]) {
+		for (const key of ["supply_program_cancelled", "basket_has_subscriptions", "basket_delete_published"]) {
 			expect(fr.validation[key]).toEqual(expect.any(String));
 			expect(en.validation[key]).toEqual(expect.any(String));
 		}

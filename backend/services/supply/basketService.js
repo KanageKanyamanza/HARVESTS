@@ -577,13 +577,22 @@ async function deleteBasket({ actor, basketId, models = defaultModels() } = {}) 
 	assertActor(actor);
 	const basket = await loadOwnedBasket({ actor, basketId, models });
 	const id = basket._id || basketId;
+	// Un panier publié peut être souscrit à tout instant : il faut d’abord le
+	// masquer, ce qui ferme la course entre la vérification et la suppression.
+	if ((basketData(basket).status || "draft") === "published") {
+		fail("validation.basket_delete_published", 409);
+	}
 	const subscribed = models.SupplyProgram?.exists
 		? await models.SupplyProgram.exists({ basket: id })
 		: models.SupplyProgram?.countDocuments
 			? (await models.SupplyProgram.countDocuments({ basket: id })) > 0
 			: false;
 	if (subscribed) fail("validation.basket_has_subscriptions", 409);
-	const deleted = await models.Basket.findOneAndDelete({ _id: id, ...ownerFilter(actor) });
+	const deleted = await models.Basket.findOneAndDelete({
+		_id: id,
+		...ownerFilter(actor),
+		status: { $ne: "published" },
+	});
 	if (!deleted) fail("validation.basket_not_found", 404);
 	return { _id: id };
 }

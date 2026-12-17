@@ -723,6 +723,7 @@
     "substitution_self_invalid": "A product cannot substitute itself",
     "substitution_duplicate": "A substitute product can only appear once",
     "supply_program_cancelled": "A cancelled subscription cannot be reactivated: subscribe again from the catalogue.",
+    "basket_delete_published": "Hide this basket before deleting it.",
     "basket_has_subscriptions": "This basket already has subscriptions: archive it instead of deleting it.",
     "supply_program_invalid": "Invalid supply program",
     "supply_program_account_required": "The programme's professional account is required",
