@@ -7,11 +7,9 @@ import { FiChevronRight, FiFilter, FiPackage, FiX } from "react-icons/fi";
 import CloudinaryImage from "../../../components/common/CloudinaryImage";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { basketService } from "../../../services/basketService";
-import { restaurateurService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
-import { getVendorName } from "../../../utils/productUtils";
 import {
 	BackLink,
 	ProgramHeader,
@@ -51,6 +49,12 @@ const EMPTY_FILTERS = { category: "", producer: "", price: "" };
 
 const basketName = (basket) => toPlainText(basket?.name, "");
 
+// Vendeur affiché : producteur nommé, sinon Harvests (panier composé par un admin).
+const sellerLabel = (basket, t) =>
+	basket?.seller?.kind === "producer" && basket.seller.name
+		? basket.seller.name
+		: t("basket:catalog.byHarvests");
+
 const basketPhoto = (basket) => {
 	const photo = basket?.photo;
 	if (!photo) return null;
@@ -64,7 +68,7 @@ const ProgramCreate = () => {
 	const { showError } = useNotifications();
 	const [baskets, setBaskets] = useState([]);
 	const [filters, setFilters] = useState(EMPTY_FILTERS);
-	const [suppliers, setSuppliers] = useState([]);
+	const [producers, setProducers] = useState([]);
 	const [sheet, setSheet] = useState(null);
 	const [loading, setLoading] = useState(true);
 	const [locked, setLocked] = useState(false);
@@ -98,10 +102,11 @@ const ProgramCreate = () => {
 
 	useEffect(() => {
 		let active = true;
-		restaurateurService
-			.discoverSuppliers({ limit: 50 })
+		// Producteurs ayant au moins un panier publié (ouvert à tous les rôles acheteurs).
+		basketService.catalog
+			.producers()
 			.then((response) => {
-				if (active) setSuppliers(response?.data?.data?.suppliers || []);
+				if (active) setProducers(response?.data?.data?.producers || []);
 			})
 			.catch(() => {
 				/* Le filtre producteur est facultatif. */
@@ -168,9 +173,9 @@ const ProgramCreate = () => {
 							}
 						>
 							<option value="">{t("basket:catalog.allProducers")}</option>
-							{suppliers.map((supplier) => (
-								<option key={supplier._id} value={supplier._id}>
-									{getVendorName(supplier)}
+							{producers.map((producer) => (
+								<option key={producer._id} value={producer._id}>
+									{producer.name} ({producer.basketCount})
 								</option>
 							))}
 						</select>
@@ -244,9 +249,14 @@ const ProgramCreate = () => {
 								)}
 							</div>
 							<div className="p-5 flex-1 flex flex-col gap-3">
-								<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
-									{basketName(basket)}
-								</h2>
+								<div>
+									<p className="text-[10px] font-black uppercase tracking-widest text-orange-600 truncate">
+										{sellerLabel(basket, t)}
+									</p>
+									<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
+										{basketName(basket)}
+									</h2>
+								</div>
 								{basket.description && (
 									<p className="text-xs text-gray-600 line-clamp-2">{basket.description}</p>
 								)}
@@ -297,7 +307,7 @@ const ProgramCreate = () => {
 						<div className="flex items-start justify-between gap-4">
 							<div>
 								<p className="text-[10px] font-black uppercase tracking-widest text-orange-600">
-									{t("basket:catalog.sheet")}
+									{t("basket:catalog.sheet")} · {sellerLabel(sheet, t)}
 								</p>
 								<h2 className="text-2xl font-[1000] text-gray-900 tracking-tight leading-tight">
 									{basketName(sheet)}

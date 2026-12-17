@@ -15,6 +15,7 @@ const Basket = require("../../models/Basket");
 const Product = require("../../models/Product");
 const SupplyProgram = require("../../models/SupplyProgram");
 const Seasonality = require("../../models/Seasonality");
+const User = require("../../models/User");
 const { summarize } = require("../../services/product/seasonalityService");
 const {
 	SALE_UNITS,
@@ -35,7 +36,7 @@ const PURCHASABLE_PRODUCT = {
 	isPublic: { $ne: false },
 };
 
-const defaultModels = () => ({ Basket, Product, SupplyProgram, Seasonality });
+const defaultModels = () => ({ Basket, Product, SupplyProgram, Seasonality, User });
 
 const fail = (message, statusCode) => {
 	throw new AppError(message, statusCode);
@@ -279,10 +280,12 @@ async function setBasketStatus({
 	const basket = await loadOwnedBasket({ actor, basketId, models });
 	const current = basketData(basket);
 	const from = current.status || "draft";
-	if (from === "archived") {
+	// Un panier archivé ne se modifie plus ; il peut seulement être restauré
+	// en « masqué » (jamais republié directement) pour redevenir modifiable.
+	if (from === "archived" && status !== "hidden") {
 		fail("validation.basket_archived", 409);
 	}
-	if (!(BASKET_STATUS_TRANSITIONS[from] || []).includes(status)) {
+	if (from !== "archived" && !(BASKET_STATUS_TRANSITIONS[from] || []).includes(status)) {
 		fail("validation.basket_status_invalid", 400);
 	}
 	if (status === "published") {
@@ -562,7 +565,87 @@ async function listPublishedBaskets({ filters = {}, models = defaultModels() } =
 		}
 		return true;
 	});
-	return Promise.all(published.map((basket) => buildView(basket, models)));
+	const views = await Promise.all(published.map((basket) => buildView(basket, models)));
+	return withSellers(published, views, models);
+}
+
+/**
+ * Supprime un panier jamais souscrit. Dès qu’un abonnement (même annulé) y
+ * fait référence, l’historique en dépend : il faut l’archiver.
+ */
+async function deleteBasket({ actor, basketId, models = defaultModels() } = {}) {
+	assertActor(actor);
+	const basket = await loadOwnedBasket({ actor, basketId, models });
+	const id = basket._id || basketId;
+	const subscribed = models.SupplyProgram?.exists
+		? await models.SupplyProgram.exists({ basket: id })
+		: models.SupplyProgram?.countDocuments
+			? (await models.SupplyProgram.countDocuments({ basket: id })) > 0
+			: false;
+	if (subscribed) fail("validation.basket_has_subscriptions", 409);
+	const deleted = await models.Basket.findOneAndDelete({ _id: id, ...ownerFilter(actor) });
+	if (!deleted) fail("validation.basket_not_found", 404);
+	return { _id: id };
+}
+
+/** Nom public d’un producteur : boutique, ferme, puis prénom + nom. */
+function producerDisplayName(user) {
+	const candidates = [
+		user?.shopInfo?.shopName,
+		user?.farmName,
+		[user?.firstName, user?.lastName].filter(Boolean).join(" "),
+	];
+	const found = candidates.find((value) => typeof value === "string" && value.trim());
+	return found ? found.trim() : "Producteur";
+}
+
+async function producerNames(models, ids) {
+	const unique = [...new Set(ids.map(String))];
+	const names = new Map(unique.map((id) => [id, producerDisplayName(null)]));
+	if (unique.length === 0 || !models.User?.find) return names;
+	const users = await models.User.find(
+		{ _id: { $in: unique } },
+		"farmName firstName lastName shopInfo.shopName"
+	);
+	for (const user of Array.isArray(users) ? users : []) {
+		names.set(String(user._id), producerDisplayName(user));
+	}
+	return names;
+}
+
+/** Vendeur affiché à l’acheteur : producteur nommé, ou Harvests (admin, sans id). */
+function sellerOf(basket, names) {
+	const creator = basketData(basket).creator || {};
+	if (creator.kind === "producer" && creator.producer) {
+		const id = String(creator.producer?._id || creator.producer);
+		return { kind: "producer", _id: id, name: names.get(id) || producerDisplayName(null) };
+	}
+	return { kind: "admin" };
+}
+
+async function withSellers(baskets, views, models) {
+	const ids = baskets
+		.map((basket) => basketData(basket).creator)
+		.filter((creator) => creator?.kind === "producer" && creator.producer)
+		.map((creator) => creator.producer?._id || creator.producer);
+	const names = await producerNames(models, ids);
+	return views.map((view, index) => ({ ...view, seller: sellerOf(baskets[index], names) }));
+}
+
+/** Producteurs proposant au moins un panier publié (filtre du catalogue). */
+async function listPublishedProducers({ models = defaultModels() } = {}) {
+	const baskets = await models.Basket.find({ status: "published", "creator.kind": "producer" });
+	const counts = new Map();
+	for (const basket of Array.isArray(baskets) ? baskets : []) {
+		const data = basketData(basket);
+		if (data.status !== "published" || data.creator?.kind !== "producer" || !data.creator.producer) continue;
+		const id = String(data.creator.producer?._id || data.creator.producer);
+		counts.set(id, (counts.get(id) || 0) + 1);
+	}
+	const names = await producerNames(models, [...counts.keys()]);
+	return [...counts.entries()]
+		.map(([id, basketCount]) => ({ _id: id, name: names.get(id), basketCount }))
+		.sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 
 /** Fiche acheteur : un panier masqué, brouillon ou archivé est introuvable. */
@@ -577,7 +660,8 @@ async function getPublishedBasket({ basketId, models = defaultModels() } = {}) {
 	if (!basket || (basketData(basket).status || "") !== "published") {
 		fail("validation.basket_not_found", 404);
 	}
-	return buildView(basket, models);
+	const [view] = await withSellers([basket], [await buildView(basket, models)], models);
+	return view;
 }
 
 module.exports = {
@@ -588,7 +672,9 @@ module.exports = {
 	listOwnBaskets,
 	getBasket,
 	listPublishedBaskets,
+	listPublishedProducers,
 	getPublishedBasket,
+	deleteBasket,
 	buildView,
 	resolveLines,
 	defaultModels,

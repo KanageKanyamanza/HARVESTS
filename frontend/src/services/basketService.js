@@ -11,6 +11,7 @@ const scopedBaskets = (base) => ({
 	update: (id, data) => apiRequest.patch(`${base}/${id}`, data),
 	setStatus: (id, status) => apiRequest.patch(`${base}/${id}/status`, { status }),
 	duplicate: (id) => apiRequest.post(`${base}/${id}/duplicate`),
+	remove: (id) => apiRequest.delete(`${base}/${id}`),
 });
 
 export const basketService = {
@@ -20,5 +21,7 @@ export const basketService = {
 	catalog: {
 		list: (params = {}) => apiRequest.get("/baskets", { params }),
 		get: (id) => apiRequest.get(`/baskets/${id}`),
+		// Producteurs ayant au moins un panier publié (filtre du catalogue).
+		producers: () => apiRequest.get("/baskets/producers"),
 	},
 };

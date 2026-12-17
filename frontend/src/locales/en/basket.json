@@ -45,7 +45,9 @@
     "view": "View details",
     "add": "Add",
     "remove": "Remove",
-    "replace": "Replace"
+    "replace": "Replace",
+    "restore": "Restore",
+    "delete": "Delete"
   },
   "list": {
     "empty": "You do not have a basket yet.",
@@ -54,7 +56,8 @@
     "price": "Basket price",
     "open": "View basket",
     "duplicated": "Basket duplicated",
-    "statusUpdated": "Basket status updated"
+    "statusUpdated": "Basket status updated",
+    "deleted": "Basket deleted."
   },
   "editor": {
     "titleNew": "Create a basket",
@@ -142,7 +145,8 @@
     "sheet": "Basket details",
     "rhythmsHint": "Available rhythms",
     "subscribe": "Subscribe to this basket",
-    "loadError": "Could not load the baskets."
+    "loadError": "Could not load the baskets.",
+    "byHarvests": "Curated by Harvests"
   },
   "subscribe": {
     "eyebrow": "Subscription",
@@ -156,5 +160,6 @@
     "saved": "Subscription created",
     "loadError": "Could not load this basket.",
     "saveError": "Could not create the subscription. Check the fields."
-  }
+  },
+  "confirmDelete": "Permanently delete this basket? This cannot be undone."
 }

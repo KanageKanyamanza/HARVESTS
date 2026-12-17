@@ -115,7 +115,12 @@
     "updateError": "Impossible d'enregistrer la modification.",
     "skipError": "Impossible de sauter cette livraison.",
     "statusError": "Impossible de changer le statut du programme.",
-    "readonlyHint": "Le contenu du panier est fixé par son créateur : vous ne pouvez pas en modifier les quantités."
+    "readonlyHint": "Le contenu du panier est fixé par son créateur : vous ne pouvez pas en modifier les quantités.",
+    "unsubscribe": "Se désabonner",
+    "unsubscribeConfirm": "Se désabonner de ce panier ? Les livraisons prévues seront annulées. Une livraison déjà préparée (après 18 h la veille) reste due. Cette action est définitive.",
+    "unsubscribed": "Vous êtes désabonné.",
+    "cancelledTitle": "Abonnement terminé",
+    "cancelledMessage": "Plus aucune livraison ne sera programmée. Pour reprendre, abonnez-vous de nouveau depuis le catalogue."
   },
   "market": {
     "eyebrow": "Approvisionnement",

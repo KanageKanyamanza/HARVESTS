@@ -394,12 +394,28 @@ async function setProgramStatus({
 	if (!SUPPLY_PROGRAM_STATUSES.includes(status)) {
 		fail("validation.supply_program_status_invalid", 400);
 	}
+	// Se désabonner (cancelled) est définitif : un programme annulé ne repart
+	// plus. Le filtre `status: { $ne: "cancelled" }` rend la règle atomique.
 	const program = await models.SupplyProgram.findOneAndUpdate(
-		{ _id: programId, account: accountId },
+		{ _id: programId, account: accountId, status: { $ne: "cancelled" } },
 		{ $set: { status } },
 		{ new: true }
 	);
-	if (!program) fail("validation.supply_program_not_found", 404);
+	if (!program) {
+		const existing = models.SupplyProgram.findOne
+			? await models.SupplyProgram.findOne({ _id: programId, account: accountId })
+			: null;
+		if (existing) fail("validation.supply_program_cancelled", 409);
+		fail("validation.supply_program_not_found", 404);
+	}
+	// Livraisons à venir encore « prévues » : annulées tout de suite. Une
+	// occurrence déjà gelée (cut-off passé) reste due au créateur du panier.
+	if (status === "cancelled" && models.DeliveryOccurrence?.updateMany) {
+		await models.DeliveryOccurrence.updateMany(
+			{ program: program._id || programId, status: "scheduled", date: { $gt: new Date() } },
+			{ $set: { status: "cancelled" } }
+		);
+	}
 	return program;
 }
 

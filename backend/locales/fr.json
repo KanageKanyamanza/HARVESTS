@@ -722,6 +722,8 @@
     "price_difference_invalid": "L'écart de prix doit être un montant entier en FCFA",
     "substitution_self_invalid": "Un produit ne peut pas se substituer à lui-même",
     "substitution_duplicate": "Un produit de substitution ne peut apparaître qu'une fois",
+    "supply_program_cancelled": "Vous ne pouvez plus réactiver un abonnement annulé : abonnez-vous de nouveau depuis le catalogue.",
+    "basket_has_subscriptions": "Ce panier a déjà des abonnements : archivez-le plutôt que de le supprimer.",
     "supply_program_invalid": "Programme d’approvisionnement invalide",
     "supply_program_account_required": "Le compte professionnel du programme est requis",
     "supply_program_name_required": "Le nom du programme est requis",

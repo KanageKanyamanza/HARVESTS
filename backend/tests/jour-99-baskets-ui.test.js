@@ -385,7 +385,10 @@ describe("Jour 99 — paniers : vues producteur / admin", () => {
 				models,
 			});
 
-			expect(buyerView).toEqual(published);
+			// 17/12 : la fiche acheteur ajoute `seller` (vendeur affiché) à buildView.
+			const { seller, ...publishedView } = published;
+			expect(seller).toEqual(expect.objectContaining({ kind: "producer" }));
+			expect(buyerView).toEqual(publishedView);
 			expect(owner).toEqual(detailed);
 			expect(owner.referenceTotal).toBe(buyerView.referenceTotal);
 			expect(owner.totalWeight).toBe(buyerView.totalWeight);

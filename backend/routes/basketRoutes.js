@@ -14,6 +14,7 @@ const router = express.Router();
 router.use(authMiddleware.protect, authMiddleware.requireSupplyProgramAccess);
 
 router.get("/", basketController.listPublishedBaskets);
+router.get("/producers", basketController.listPublishedProducers);
 router.get("/:basketId", basketController.getPublishedBasket);
 
 module.exports = router;

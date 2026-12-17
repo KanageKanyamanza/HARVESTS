@@ -45,7 +45,9 @@
     "view": "Voir le détail",
     "add": "Ajouter",
     "remove": "Retirer",
-    "replace": "Remplacer"
+    "replace": "Remplacer",
+    "restore": "Restaurer",
+    "delete": "Supprimer"
   },
   "list": {
     "empty": "Vous n'avez pas encore de panier.",
@@ -54,7 +56,8 @@
     "price": "Prix du panier",
     "open": "Voir le panier",
     "duplicated": "Panier dupliqué",
-    "statusUpdated": "Statut du panier mis à jour"
+    "statusUpdated": "Statut du panier mis à jour",
+    "deleted": "Panier supprimé."
   },
   "editor": {
     "titleNew": "Créer un panier",
@@ -142,7 +145,8 @@
     "sheet": "Détail du panier",
     "rhythmsHint": "Rythmes proposés",
     "subscribe": "S'abonner à ce panier",
-    "loadError": "Impossible de charger les paniers."
+    "loadError": "Impossible de charger les paniers.",
+    "byHarvests": "Composé par Harvests"
   },
   "subscribe": {
     "eyebrow": "Abonnement",
@@ -156,5 +160,6 @@
     "saved": "Abonnement créé",
     "loadError": "Impossible de charger ce panier.",
     "saveError": "Impossible de créer l'abonnement. Vérifiez les champs."
-  }
+  },
+  "confirmDelete": "Supprimer définitivement ce panier ? Cette action est irréversible."
 }

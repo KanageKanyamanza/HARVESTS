@@ -398,5 +398,6 @@ router.patch("/baskets/:basketId/status", basketController.adminSetBasketStatus)
 router.post("/baskets/:basketId/duplicate", basketController.adminDuplicateBasket);
 router.get("/baskets/:basketId", basketController.adminGetBasket);
 router.patch("/baskets/:basketId", basketController.adminUpdateBasket);
+router.delete("/baskets/:basketId", basketController.adminDeleteBasket);
 
 module.exports = router;

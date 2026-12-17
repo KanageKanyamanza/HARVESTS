@@ -12,6 +12,8 @@ import {
 	FiEye,
 	FiEyeOff,
 	FiPlus,
+	FiRotateCcw,
+	FiTrash2,
 	FiUpload,
 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
@@ -66,14 +68,18 @@ export function BasketsListView({ service, basePath }) {
 		load();
 	}, [load]);
 
-	const STATUS_BY_ACTION = { publish: "published", hide: "hidden", archive: "archived" };
+	const STATUS_BY_ACTION = { publish: "published", hide: "hidden", archive: "archived", restore: "hidden" };
 
 	const handleAction = async (basket, action) => {
 		if (action === "view") return navigate(`${basePath}/${basket._id}`);
 		if (action === "edit") return navigate(`${basePath}/${basket._id}/edit`);
 		if (action === "archive" && !window.confirm(t("basket:confirmArchive"))) return;
+		if (action === "delete" && !window.confirm(t("basket:confirmDelete"))) return;
 		try {
-			if (action === "duplicate") {
+			if (action === "delete") {
+				await service.remove(basket._id);
+				showSuccess(t("basket:list.deleted"));
+			} else if (action === "duplicate") {
 				await service.duplicate(basket._id);
 				showSuccess(t("basket:list.duplicated"));
 			} else {
@@ -81,8 +87,10 @@ export function BasketsListView({ service, basePath }) {
 				showSuccess(t("basket:list.statusUpdated"));
 			}
 			await load();
-		} catch {
-			showError(t("basket:error"));
+		} catch (error) {
+			// 409 « déjà souscrit » : le message serveur dit d'archiver plutôt.
+			const message = error?.response?.status === 409 ? error?.response?.data?.message : null;
+			showError(typeof message === "string" && message ? message : t("basket:error"));
 		}
 	};
 
@@ -221,7 +229,9 @@ export function BasketsListView({ service, basePath }) {
 									{basket.status === "published" &&
 										actionButton(basket, "hide", FiEyeOff)}
 									{!archived && actionButton(basket, "archive", FiArchive)}
+									{archived && actionButton(basket, "restore", FiRotateCcw)}
 									{actionButton(basket, "duplicate", FiCopy)}
+									{!(basket.subscriberCount > 0) && actionButton(basket, "delete", FiTrash2)}
 								</div>
 							</article>
 						);

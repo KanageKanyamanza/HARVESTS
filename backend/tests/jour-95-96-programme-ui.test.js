@@ -233,7 +233,8 @@ describe("Jours 95-96 — B. service de programme", () => {
 		}
 		expect(notFound.statusCode).toBe(404);
 		expect(models.SupplyProgram.findOneAndUpdate).toHaveBeenCalledWith(
-			{ _id: expect.any(mongoose.Types.ObjectId), account: accountId },
+			// 17/12 : un programme annulé (désabonnement) n'est jamais réactivé.
+			{ _id: expect.any(mongoose.Types.ObjectId), account: accountId, status: { $ne: "cancelled" } },
 			{ $set: { status: "paused" } },
 			{ new: true }
 		);

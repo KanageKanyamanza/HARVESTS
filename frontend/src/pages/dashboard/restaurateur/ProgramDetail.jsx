@@ -10,6 +10,7 @@ import {
 	FiPause,
 	FiPlay,
 	FiSkipForward,
+	FiXCircle,
 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { supplyProgramService } from "../../../services";
@@ -128,8 +129,26 @@ const ProgramDetail = () => {
 		}
 	};
 
+	// Se désabonner : définitif. Les livraisons « prévues » sont annulées ; une
+	// livraison déjà figée (cut-off passé) reste due.
+	const unsubscribe = async () => {
+		if (!window.confirm(t("supply-program:detail.unsubscribeConfirm"))) return;
+		setSaving(true);
+		try {
+			await supplyProgramService.setStatus(id, "cancelled");
+			showSuccess(t("supply-program:detail.unsubscribed"));
+			await load();
+		} catch (error) {
+			const message = error?.response?.status < 500 ? error?.response?.data?.message : null;
+			showError(message || t("supply-program:detail.statusError"));
+		} finally {
+			setSaving(false);
+		}
+	};
+
 	const language = getCurrentLanguage();
 	const isActive = detail?.program?.status === "active";
+	const isCancelled = detail?.program?.status === "cancelled";
 
 	if (loading) {
 		return (
@@ -172,25 +191,47 @@ const ProgramDetail = () => {
 							className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-full border ${
 								isActive
 									? "bg-emerald-50 text-emerald-700 border-emerald-100"
-									: "bg-amber-50 text-amber-700 border-amber-100"
+									: isCancelled
+										? "bg-red-50 text-red-700 border-red-100"
+										: "bg-amber-50 text-amber-700 border-amber-100"
 							}`}
 						>
 							{t(`supply-program:status.${detail.program?.status || "active"}`)}
 						</span>
-						<button
-							type="button"
-							onClick={toggleStatus}
-							disabled={saving}
-							className={secondaryButtonClass}
-						>
-							{isActive ? <FiPause aria-hidden="true" /> : <FiPlay aria-hidden="true" />}
-							{isActive
-								? t("supply-program:detail.pause")
-								: t("supply-program:detail.resume")}
-						</button>
+						{!isCancelled && (
+							<button
+								type="button"
+								onClick={toggleStatus}
+								disabled={saving}
+								className={secondaryButtonClass}
+							>
+								{isActive ? <FiPause aria-hidden="true" /> : <FiPlay aria-hidden="true" />}
+								{isActive
+									? t("supply-program:detail.pause")
+									: t("supply-program:detail.resume")}
+							</button>
+						)}
+						{!isCancelled && (
+							<button
+								type="button"
+								onClick={unsubscribe}
+								disabled={saving}
+								className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-red-600 hover:bg-red-50 disabled:opacity-40 transition-colors"
+							>
+								<FiXCircle aria-hidden="true" />
+								{t("supply-program:detail.unsubscribe")}
+							</button>
+						)}
 					</>
 				}
 			/>
+
+			{isCancelled && (
+				<div className="rounded-2xl border border-red-100 bg-red-50/70 px-5 py-4">
+					<p className="text-sm font-black text-red-800">{t("supply-program:detail.cancelledTitle")}</p>
+					<p className="text-xs text-red-800 mt-1">{t("supply-program:detail.cancelledMessage")}</p>
+				</div>
+			)}
 
 			<div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in-up">
 				<section className={`${cardClass} lg:col-span-2`}>

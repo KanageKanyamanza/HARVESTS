@@ -783,7 +783,7 @@ describe("Jour 98 — C. routes, garde-fou et i18n", () => {
 		);
 		expect(
 			router.stack.filter((layer) => layer.route).map((layer) => layer.route.path)
-		).toEqual(["/", "/:basketId"]);
+		).toEqual(["/", "/producers", "/:basketId"]);
 	});
 
 	test("C2 le vrai garde-fou refuse le producteur (et l'absence de B2B)", () => {

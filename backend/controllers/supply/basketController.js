@@ -122,6 +122,23 @@ const adminDuplicate = catchAsync(async (req, res) => {
 	res.status(201).json({ status: "success", data: { basket } });
 });
 
+// Suppression d’un panier jamais souscrit (producteur / admin).
+const remove = catchAsync(async (req, res) => {
+	await basketService.deleteBasket({ actor: producerActor(req), basketId: req.params.basketId });
+	res.status(200).json({ status: "success", data: null });
+});
+
+const adminRemove = catchAsync(async (req, res) => {
+	await basketService.deleteBasket({ actor: adminActor(req), basketId: req.params.basketId });
+	res.status(200).json({ status: "success", data: null });
+});
+
+// Producteurs ayant au moins un panier publié (filtre du catalogue acheteur).
+const listProducers = catchAsync(async (req, res) => {
+	const producers = await basketService.listPublishedProducers();
+	res.status(200).json({ status: "success", results: producers.length, data: { producers } });
+});
+
 // Catalogue acheteur (paniers publiés seulement).
 const listPublished = catchAsync(async (req, res) => {
 	const baskets = await basketService.listPublishedBaskets({
@@ -154,4 +171,7 @@ exports.adminUpdateBasket = adminUpdate;
 exports.adminSetBasketStatus = adminSetStatus;
 exports.adminDuplicateBasket = adminDuplicate;
 exports.listPublishedBaskets = listPublished;
+exports.listPublishedProducers = listProducers;
+exports.deleteBasket = remove;
+exports.adminDeleteBasket = adminRemove;
 exports.getPublishedBasket = getPublished;

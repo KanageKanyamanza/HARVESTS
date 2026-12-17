@@ -287,5 +287,6 @@ router.patch('/me/baskets/:basketId/status', basketController.setBasketStatus);
 router.post('/me/baskets/:basketId/duplicate', basketController.duplicateBasket);
 router.get('/me/baskets/:basketId', basketController.getBasket);
 router.patch('/me/baskets/:basketId', basketController.updateBasket);
+router.delete('/me/baskets/:basketId', basketController.deleteBasket);
 
 module.exports = router;

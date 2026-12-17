@@ -115,7 +115,12 @@
     "updateError": "Unable to save the change.",
     "skipError": "Unable to skip this delivery.",
     "statusError": "Unable to change the programme status.",
-    "readonlyHint": "The basket contents are set by their creator: you cannot change the quantities."
+    "readonlyHint": "The basket contents are set by their creator: you cannot change the quantities.",
+    "unsubscribe": "Unsubscribe",
+    "unsubscribeConfirm": "Unsubscribe from this basket? Scheduled deliveries will be cancelled. A delivery already being prepared (after 6 pm the day before) is still due. This cannot be undone.",
+    "unsubscribed": "You have unsubscribed.",
+    "cancelledTitle": "Subscription ended",
+    "cancelledMessage": "No more deliveries will be scheduled. To start again, subscribe from the catalogue."
   },
   "market": {
     "eyebrow": "Sourcing",

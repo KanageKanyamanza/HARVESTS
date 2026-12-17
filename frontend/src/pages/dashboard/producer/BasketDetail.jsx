@@ -8,6 +8,8 @@ import {
 	FiEdit,
 	FiEyeOff,
 	FiPackage,
+	FiRotateCcw,
+	FiTrash2,
 	FiUpload,
 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
@@ -62,12 +64,18 @@ export function BasketDetailView({ service, basePath }) {
 		load();
 	}, [load]);
 
-	const STATUS_BY_ACTION = { publish: "published", hide: "hidden", archive: "archived" };
+	const STATUS_BY_ACTION = { publish: "published", hide: "hidden", archive: "archived", restore: "hidden" };
 
 	const handleAction = async (action) => {
 		if (action === "edit") return navigate(`${basePath}/${id}/edit`);
 		if (action === "archive" && !window.confirm(t("basket:confirmArchive"))) return;
+		if (action === "delete" && !window.confirm(t("basket:confirmDelete"))) return;
 		try {
+			if (action === "delete") {
+				await service.remove(id);
+				showSuccess(t("basket:list.deleted"));
+				return navigate(basePath);
+			}
 			if (action === "duplicate") {
 				const response = await service.duplicate(id);
 				showSuccess(t("basket:list.duplicated"));
@@ -78,8 +86,9 @@ export function BasketDetailView({ service, basePath }) {
 				showSuccess(t("basket:list.statusUpdated"));
 			}
 			await load();
-		} catch {
-			showError(t("basket:error"));
+		} catch (error) {
+			const message = error?.response?.status === 409 ? error?.response?.data?.message : null;
+			showError(typeof message === "string" && message ? message : t("basket:error"));
 		}
 	};
 
@@ -135,7 +144,9 @@ export function BasketDetailView({ service, basePath }) {
 						{basket.status !== "published" && !archived && actionButton("publish", FiUpload, true)}
 						{basket.status === "published" && actionButton("hide", FiEyeOff)}
 						{!archived && actionButton("archive", FiArchive)}
+						{archived && actionButton("restore", FiRotateCcw, true)}
 						{actionButton("duplicate", FiCopy)}
+						{!(basket.subscriberCount > 0) && actionButton("delete", FiTrash2)}
 					</>
 				}
 			/>
