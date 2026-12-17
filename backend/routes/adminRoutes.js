@@ -312,7 +312,7 @@ router.get("/payments", adminPaymentController.getAllPayments);
 // Coûts réels AfriBaPay par devise — variant admin (Jour 85) : la route
 // /payments/admin/provider-costs est protégée par le middleware utilisateur
 // et renvoie 401 avec un jeton admin. À placer avant /payments/:id.
-router.get("/payments/provider-costs", paymentCostsController.getProviderCosts);
+router.get("/payments/provider-costs", adminAuthController.restrictTo("super-admin", "admin"), paymentCostsController.getProviderCosts);
 
 // Obtenir un paiement spécifique
 router.get("/payments/:id", adminPaymentController.getPaymentById);
@@ -338,10 +338,10 @@ router.post(
 );
 
 // Obtenir tous les payouts (admin) — Jour 85 (listing back-office)
-router.get("/payouts", adminPaymentController.getAllPayouts);
+router.get("/payouts", adminAuthController.restrictTo("super-admin", "admin"), adminPaymentController.getAllPayouts);
 
 // Soldes de float AfriBaPay par pays (admin) — Jour 85
-router.get("/payouts/float", adminPaymentController.getFloatBalances);
+router.get("/payouts/float", adminAuthController.restrictTo("super-admin", "admin"), adminPaymentController.getFloatBalances);
 
 // ========================================
 // RAPPORTS ET ANALYTICS

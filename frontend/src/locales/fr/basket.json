@@ -65,8 +65,15 @@
     "namePlaceholder": "Ex. Panier de saison",
     "description": "Description",
     "descriptionPlaceholder": "Présentez brièvement votre panier…",
-    "photo": "Photo (URL http(s) ou chemin relatif)",
-    "photoPlaceholder": "https://… ou /images/panier.jpg",
+    "photo": "Photo du panier",
+    "photoPlaceholder": "Ou collez un lien d'image : https://…",
+    "photoUpload": "Choisir une image",
+    "photoUploading": "Envoi en cours…",
+    "photoRemove": "Retirer la photo",
+    "photoInvalid": "Le lien de la photo doit commencer par https:// (ou utilisez « Choisir une image »).",
+    "photoTypeError": "Format non accepté : JPG, PNG ou WebP uniquement.",
+    "photoSizeError": "Image trop lourde (5 Mo maximum).",
+    "photoUploadError": "L'envoi de l'image a échoué. Réessayez.",
     "price": "Prix du panier (FCFA)",
     "rhythms": "Rythmes proposés",
     "catalogue": "Catalogue des produits",
@@ -95,7 +102,8 @@
     "replaceFailed": "Impossible de remplacer ce produit pour le moment. Réessayez.",
     "loadError": "Impossible de charger le panier.",
     "catalogueError": "Impossible de charger les produits.",
-    "alreadyAdded": "Ce produit est déjà dans le panier."
+    "alreadyAdded": "Ce produit est déjà dans le panier.",
+    "unitNotAllowed": "Unité non acceptée en panier (kg, botte, cagette ou pièce uniquement). Modifiez l’unité de vente du produit."
   },
   "detail": {
     "title": "Détail du panier",

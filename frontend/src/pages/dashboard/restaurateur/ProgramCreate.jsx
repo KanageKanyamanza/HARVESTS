@@ -334,7 +334,7 @@ const ProgramCreate = () => {
 										className="flex items-center justify-between gap-3 rounded-xl bg-gray-50/70 border border-gray-100 px-3 py-2.5 text-sm"
 									>
 										<span className="font-bold text-gray-900 truncate">
-											{line.name || String(line.product)}
+											{toPlainText(line.name, "") || String(line.product)}
 										</span>
 										<span className="text-xs text-gray-600 whitespace-nowrap">
 											{line.quantity} {line.unit}

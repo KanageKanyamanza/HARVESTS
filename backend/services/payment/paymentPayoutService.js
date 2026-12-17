@@ -1178,6 +1178,10 @@ const getFloatBalances = async ({
 	fetchBalance = fetchPayoutBalance,
 	token,
 } = {}) => {
+	// Seuls les pays configurés sont interrogés (codes inconnus ignorés).
+	countries = (Array.isArray(countries) ? countries : []).filter((code) =>
+		Object.prototype.hasOwnProperty.call(COUNTRIES, code),
+	);
 	const accessToken = token === undefined ? await getAccessToken() : token;
 	const balances = {};
 	await Promise.all(
@@ -1204,9 +1208,10 @@ const getFloatBalances = async ({
 // payouts »). Filtres optionnels (statut, vendeur, devise, période) + pagination.
 const listPayouts = async ({ status, sellerId, currency, from, to, page = 1, limit = 50 } = {}) => {
 	const query = {};
-	if (status) query.status = status;
-	if (sellerId) query.seller = sellerId;
-	if (currency) query.currency = currency;
+	// Filtres venus de req.query : forcés en texte (pas d'opérateur Mongo injecté).
+	if (status) query.status = String(status);
+	if (sellerId) query.seller = String(sellerId);
+	if (currency) query.currency = String(currency);
 	if (from || to) {
 		query.createdAt = {};
 		if (from) query.createdAt.$gte = new Date(from);

@@ -722,6 +722,7 @@
     "price_difference_invalid": "L'écart de prix doit être un montant entier en FCFA",
     "substitution_self_invalid": "Un produit ne peut pas se substituer à lui-même",
     "substitution_duplicate": "Un produit de substitution ne peut apparaître qu'une fois",
+    "supply_program_invalid": "Programme d’approvisionnement invalide",
     "supply_program_account_required": "Le compte professionnel du programme est requis",
     "supply_program_name_required": "Le nom du programme est requis",
     "supply_program_name_maxlength": "Le nom du programme ne peut pas dépasser 120 caractères",

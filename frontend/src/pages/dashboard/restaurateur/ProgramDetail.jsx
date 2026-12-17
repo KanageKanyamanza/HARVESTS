@@ -164,7 +164,7 @@ const ProgramDetail = () => {
 
 			<ProgramHeader
 				eyebrow={t("supply-program:detail.title")}
-				title={detail.name}
+				title={toPlainText(detail.name, "")}
 				subtitle={`${t(`supply-program:rhythm.${detail.rhythm}`)} · ${detail.lineCount} ${t("supply-program:list.products")}`}
 				actions={
 					<>
@@ -232,7 +232,7 @@ const ProgramDetail = () => {
 										className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 border border-gray-100 px-4 py-3"
 									>
 										<span className="flex-1 min-w-0 text-sm font-bold text-gray-900 truncate">
-											{line.name || String(line.product?._id || line.product)}
+											{toPlainText(line.name, "") || String(line.product?._id || line.product)}
 										</span>
 										<span className="text-xs font-medium text-gray-500 whitespace-nowrap">
 											{formatPriceForLanguage(line.referencePrice, "FCFA", language)} / {line.unit}

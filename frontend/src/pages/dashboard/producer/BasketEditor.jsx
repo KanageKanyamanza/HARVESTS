@@ -3,11 +3,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiPackage, FiPlus, FiRefreshCw, FiTrash2 } from "react-icons/fi";
+import { FiPackage, FiPlus, FiRefreshCw, FiTrash2, FiUpload } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { producerService } from "../../../services";
 import { basketService } from "../../../services/basketService";
 import { productService } from "../../../services/productService";
+import uploadService from "../../../services/uploadService";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
@@ -40,6 +41,12 @@ const LEGACY_UNIT_MAP = {
 };
 const RHYTHMS = ["daily", "weekly", "biweekly", "monthly"];
 
+// Miroir de backend/utils/basket.js isValidBasketPhoto.
+const isValidPhoto = (value) => {
+	const photo = String(value || "").trim();
+	return !photo || /^https?:\/\/\S+$/i.test(photo) || photo.startsWith("/");
+};
+
 const idOf = (product) => String(product?._id || product?.id || "");
 
 const unitOf = (product) => {
@@ -49,6 +56,9 @@ const unitOf = (product) => {
 	const raw = typeof product?.unit === "string" ? product.unit.trim().toLowerCase() : "";
 	return LEGACY_UNIT_MAP[raw] || raw || "unité";
 };
+
+// Le serveur refuse toute unité hors kg / botte / cagette / pièce.
+const hasSaleUnit = (product) => SALE_UNITS.includes(unitOf(product));
 
 const minimumOf = (product) => {
 	const value = Number(product?.minimumOrderQuantity);
@@ -94,6 +104,38 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 	const [producerFilter, setProducerFilter] = useState("all");
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
+	const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+	// Téléversement de la photo (même circuit Cloudinary que les produits) :
+	// le serveur n'accepte qu'une URL http(s) ou un chemin « /… ».
+	const handlePhotoFile = async (event) => {
+		const file = event.target.files?.[0];
+		event.target.value = "";
+		if (!file) return;
+		if (!uploadService.validateFileType(file)) {
+			showError(t("basket:editor.photoTypeError"));
+			return;
+		}
+		if (!uploadService.validateFileSize(file)) {
+			showError(t("basket:editor.photoSizeError"));
+			return;
+		}
+		setUploadingPhoto(true);
+		try {
+			const formData = new FormData();
+			formData.append("images", file);
+			const response = await uploadService.uploadProductImages(formData);
+			const uploaded =
+				response?.data?.data?.images?.[0] || response?.data?.images?.[0];
+			const url = uploaded?.secure_url || uploaded?.url;
+			if (!url) throw new Error("no url");
+			setForm((current) => ({ ...current, photo: url }));
+		} catch {
+			showError(t("basket:editor.photoUploadError"));
+		} finally {
+			setUploadingPhoto(false);
+		}
+	};
 
 	useEffect(() => {
 		let active = true;
@@ -196,6 +238,10 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 	});
 
 	const addLine = (product) => {
+		if (!hasSaleUnit(product)) {
+			showError(t("basket:editor.unitNotAllowed"));
+			return;
+		}
 		const line = lineFromProduct(product);
 		if (
 			!line.productId ||
@@ -285,6 +331,10 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 			showError(t("basket:editor.rhythmsRequired"));
 			return;
 		}
+		if (!isValidPhoto(form.photo)) {
+			showError(t("basket:editor.photoInvalid"));
+			return;
+		}
 		const belowMinimum = lines.find(
 			(line) =>
 				line.minimum > 0 && !(Number(line.quantity) >= line.minimum),
@@ -318,8 +368,16 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 			showSuccess(t("basket:saved"));
 			const savedId = response?.data?.data?.basket?._id || id;
 			navigate(savedId ? `${basePath}/${savedId}` : basePath);
-		} catch {
-			showError(t("basket:editor.saveError"));
+		} catch (error) {
+			// Le serveur renvoie un message déjà traduit (ex. minimum, photo).
+			const status = error?.response?.status;
+			const serverMessage = error?.response?.data?.message;
+			showError(
+				status >= 400 && status < 500 &&
+					typeof serverMessage === "string" && serverMessage.trim()
+					? serverMessage
+					: t("basket:editor.saveError"),
+			);
 		} finally {
 			setSaving(false);
 		}
@@ -399,15 +457,53 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 							<label className={labelClass} htmlFor="basket-photo">
 								{t("basket:editor.photo")}
 							</label>
+							<div className="flex flex-wrap items-center gap-4">
+								{form.photo && isValidPhoto(form.photo) && (
+									<img
+										src={uploadService.getImageUrl(form.photo)}
+										alt=""
+										className="h-20 w-20 rounded-xl object-cover border border-gray-200"
+									/>
+								)}
+								{!readonly && (
+									<label className={`${secondaryButtonClass} cursor-pointer`}>
+										<FiUpload />
+										{uploadingPhoto
+											? t("basket:editor.photoUploading")
+											: t("basket:editor.photoUpload")}
+										<input
+											type="file"
+											accept="image/jpeg,image/png,image/webp"
+											className="sr-only"
+											disabled={uploadingPhoto}
+											onChange={handlePhotoFile}
+										/>
+									</label>
+								)}
+								{!readonly && form.photo && (
+									<button
+										type="button"
+										className="text-xs font-bold text-red-600 hover:underline"
+										onClick={() => setForm({ ...form, photo: "" })}
+									>
+										{t("basket:editor.photoRemove")}
+									</button>
+								)}
+							</div>
 							<input
 								id="basket-photo"
 								type="text"
-								className={inputClass}
+								className={`${inputClass} mt-3`}
 								placeholder={t("basket:editor.photoPlaceholder")}
 								value={form.photo}
 								disabled={readonly}
 								onChange={(event) => setForm({ ...form, photo: event.target.value })}
 							/>
+							{form.photo.trim() && !isValidPhoto(form.photo) && (
+								<p className="mt-1 text-xs font-bold text-red-600">
+									{t("basket:editor.photoInvalid")}
+								</p>
+							)}
 						</div>
 					</div>
 					<div>
@@ -498,12 +594,18 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 															unit: unitOf(product),
 														})}`}
 												</p>
+												{!hasSaleUnit(product) && (
+													<p className="text-[11px] font-bold text-amber-700">
+														{t("basket:editor.unitNotAllowed")}
+													</p>
+												)}
 											</div>
 										</div>
 										<button
 											type="button"
 											onClick={() => addLine(product)}
-											className={secondaryButtonClass}
+											disabled={readonly || !hasSaleUnit(product)}
+											className={`${secondaryButtonClass} disabled:opacity-40 disabled:cursor-not-allowed`}
 										>
 											<FiPlus className="h-4 w-4" aria-hidden="true" />
 											<span>{t("basket:actions.add")}</span>

@@ -7,6 +7,7 @@ import { useNotifications } from "../../../hooks/useNotifications";
 import { supplyProgramService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
+import { toPlainText } from "../../../utils/textHelpers";
 import {
 	ProgramHeader,
 	ProgramLocked,
@@ -103,7 +104,7 @@ const ProgramsList = () => {
 						>
 							<div className="flex items-start justify-between gap-3">
 								<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
-									{program.name}
+									{toPlainText(program.name, "")}
 								</h2>
 								<span
 									className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${

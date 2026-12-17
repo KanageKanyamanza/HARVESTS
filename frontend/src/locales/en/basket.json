@@ -65,8 +65,15 @@
     "namePlaceholder": "E.g. Seasonal basket",
     "description": "Description",
     "descriptionPlaceholder": "Briefly introduce your basket…",
-    "photo": "Photo (http(s) URL or relative path)",
-    "photoPlaceholder": "https://… or /images/basket.jpg",
+    "photo": "Basket photo",
+    "photoPlaceholder": "Or paste an image link: https://…",
+    "photoUpload": "Choose an image",
+    "photoUploading": "Uploading…",
+    "photoRemove": "Remove photo",
+    "photoInvalid": "The photo link must start with https:// (or use \"Choose an image\").",
+    "photoTypeError": "Unsupported format: JPG, PNG or WebP only.",
+    "photoSizeError": "Image too large (5 MB max).",
+    "photoUploadError": "Image upload failed. Please try again.",
     "price": "Basket price (FCFA)",
     "rhythms": "Offered rhythms",
     "catalogue": "Product catalogue",
@@ -95,7 +102,8 @@
     "replaceFailed": "Could not replace this product right now. Please try again.",
     "loadError": "Could not load the basket.",
     "catalogueError": "Could not load the products.",
-    "alreadyAdded": "This product is already in the basket."
+    "alreadyAdded": "This product is already in the basket.",
+    "unitNotAllowed": "Unit not accepted in baskets (kg, bunch, crate or piece only). Change the product’s sale unit."
   },
   "detail": {
     "title": "Basket details",
