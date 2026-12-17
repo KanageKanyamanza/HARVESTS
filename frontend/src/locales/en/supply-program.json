@@ -114,7 +114,8 @@
     "loadError": "Unable to load this programme.",
     "updateError": "Unable to save the change.",
     "skipError": "Unable to skip this delivery.",
-    "statusError": "Unable to change the programme status."
+    "statusError": "Unable to change the programme status.",
+    "readonlyHint": "The basket contents are set by their creator: you cannot change the quantities."
   },
   "market": {
     "eyebrow": "Sourcing",
@@ -193,6 +194,9 @@
     "unitInvalid": "This product's unit cannot be added to a programme.",
     "addError": "Unable to add this product. Please try again.",
     "priceHint": "Prices are indicative and confirmed at delivery.",
+    "viewDetails": "View details",
+    "basketHint": "This product is part of a subscription through baskets prepared by producers.",
+    "browseBaskets": "Browse baskets",
     "loadError": "Unable to load the market."
   },
   "locked": {

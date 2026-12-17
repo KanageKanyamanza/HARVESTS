@@ -796,7 +796,12 @@
     "basket_producer_filter_invalid": "Invalid producer filter",
     "basket_invalid": "Invalid basket",
     "supply_program_basket_quantity_invalid": "The number of baskets per delivery must be an integer greater than or equal to 1",
-    "supply_program_basket_version_invalid": "The basket version must be an integer greater than or equal to 1"
+    "supply_program_basket_version_invalid": "The basket version must be an integer greater than or equal to 1",
+    "supply_program_basket_required": "Choose a basket to create your subscription",
+    "supply_program_lines_readonly": "The basket contents are set by its creator: you cannot change them",
+    "supply_program_line_add_disabled": "Products can no longer be added one by one: choose a basket",
+    "basket_price_filter_invalid": "Invalid price filter",
+    "basket_category_invalid": "Invalid category filter"
   },
   "errors": {
     "server_error": "Internal server error",

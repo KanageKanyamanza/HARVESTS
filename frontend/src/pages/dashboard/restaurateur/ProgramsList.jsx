@@ -23,7 +23,7 @@ const STATUS_BADGE = {
 };
 
 const ProgramsList = () => {
-	const { t } = useTranslation(["supply-program", "common"]);
+	const { t } = useTranslation(["supply-program", "basket", "common"]);
 	const navigate = useNavigate();
 	const programBase = useProgramBase();
 	const { showError } = useNotifications();
@@ -68,7 +68,7 @@ const ProgramsList = () => {
 						className={`${primaryButtonClass} hover:-translate-y-1`}
 					>
 						<FiPlus className="w-4 h-4" aria-hidden="true" />
-						{t("supply-program:newProgram")}
+						{t("basket:catalog.newShort")}
 					</button>
 				}
 			/>
@@ -89,7 +89,7 @@ const ProgramsList = () => {
 						onClick={() => navigate(`${programBase}/nouveau`)}
 						className="inline-flex items-center px-5 py-2.5 bg-orange-50 text-orange-700 font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-orange-100 transition-colors"
 					>
-						{t("supply-program:newProgram")}
+						{t("basket:catalog.newShort")}
 					</button>
 				</div>
 			) : (
@@ -114,8 +114,8 @@ const ProgramsList = () => {
 								</span>
 							</div>
 							<p className="text-xs text-gray-500 font-medium mt-1">
-								{t(`supply-program:rhythm.${program.rhythm}`)} · {program.lineCount}{" "}
-								{t("supply-program:list.products")}
+								{program.basketName || t("supply-program:title")} ·{" "}
+								{t(`supply-program:rhythm.${program.rhythm}`)}
 							</p>
 							<div className="mt-5 grid grid-cols-2 gap-3">
 								<div className="rounded-2xl bg-orange-50/60 border border-orange-100/60 p-3">

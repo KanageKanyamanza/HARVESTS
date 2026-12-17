@@ -114,7 +114,8 @@
     "loadError": "Impossible de charger ce programme.",
     "updateError": "Impossible d'enregistrer la modification.",
     "skipError": "Impossible de sauter cette livraison.",
-    "statusError": "Impossible de changer le statut du programme."
+    "statusError": "Impossible de changer le statut du programme.",
+    "readonlyHint": "Le contenu du panier est fixé par son créateur : vous ne pouvez pas en modifier les quantités."
   },
   "market": {
     "eyebrow": "Approvisionnement",
@@ -193,6 +194,9 @@
     "unitInvalid": "L'unité de ce produit ne permet pas de l'ajouter à un programme.",
     "addError": "Impossible d'ajouter ce produit. Réessayez.",
     "priceHint": "Les prix sont indicatifs et confirmés au moment de la livraison.",
+    "viewDetails": "Voir le détail",
+    "basketHint": "Ce produit entre dans un abonnement via les paniers composés par les producteurs.",
+    "browseBaskets": "Voir les paniers",
     "loadError": "Impossible de charger le marché."
   },
   "locked": {

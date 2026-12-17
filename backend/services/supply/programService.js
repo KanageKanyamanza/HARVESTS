@@ -8,6 +8,7 @@
 const mongoose = require("mongoose");
 const AppError = require("../../utils/appError");
 const Product = require("../../models/Product");
+const Basket = require("../../models/Basket");
 const SupplyProgram = require("../../models/SupplyProgram");
 const SupplyProgramLine = require("../../models/SupplyProgramLine");
 const DeliveryOccurrence = require("../../models/DeliveryOccurrence");
@@ -22,6 +23,7 @@ const {
 	SUPPLY_PROGRAM_STATUSES,
 	startOfUTCDay,
 } = require("../../utils/supplyProgram");
+const { subscriptionLines } = require("../../utils/basket");
 const {
 	modificationState,
 	predictedDeliveryDates,
@@ -32,6 +34,7 @@ const DEFAULT_HORIZON_DAYS = 14;
 
 const defaultModels = () => ({
 	Product,
+	Basket,
 	SupplyProgram,
 	SupplyProgramLine,
 	DeliveryOccurrence,
@@ -50,6 +53,8 @@ const PROGRAM_FIELDS = [
 	"monthlyDay",
 	"deliveryWindow",
 	"deliveryAddress",
+	"basket",
+	"basketQuantity",
 ];
 
 // Seul un produit visible sur le marché peut entrer dans un programme.
@@ -82,6 +87,45 @@ const plainLine = (line) => {
 		referencePrice: source.referencePrice,
 	};
 };
+
+/** Panier d'un abonnement. À la souscription, seul un panier `published` est
+ *  acceptable ; pour la lecture d'un abonnement existant, un panier masqué ou
+ *  archivé reste visible (les abonnements en cours ne sont pas cassés). */
+async function loadBasket({ basketId, models, publishedOnly = false }) {
+	if (!mongoose.isValidObjectId(basketId)) {
+		fail(publishedOnly ? "validation.basket_not_found" : "validation.supply_program_basket_required", 404);
+	}
+	const filter = publishedOnly ? { _id: basketId, status: "published" } : { _id: basketId };
+	const basket = models.Basket?.findOne
+		? await models.Basket.findOne(filter)
+		: null;
+	if (!basket && publishedOnly) fail("validation.basket_not_found", 404);
+	return basket || null;
+}
+
+/** Vue compacte du panier abonné, sans prix de ligne inventé. */
+function basketView(basket, quantity, names = new Map()) {
+	if (!basket) return null;
+	const data = typeof basket.toObject === "function" ? basket.toObject() : basket;
+	return {
+		id: data._id,
+		name: data.name,
+		photo: data.photo || null,
+		description: data.description || null,
+		price: Number(data.price || 0),
+		version: data.version || 1,
+		rhythms: data.rhythms || [],
+		quantity: Number(quantity || 1),
+		lines: subscriptionLines(data, 1).map((line) => ({
+			...line,
+			name: names.get(String(line.product)) || null,
+		})),
+	};
+}
+
+/** Contexte optionnel de `programSummary` pour un abonnement à un panier. */
+const summaryContext = (basket, quantity) =>
+	basket ? { basket, basketQuantity: Number(quantity || 1) } : {};
 
 /**
  * Contenu d'une occurrence tel que l'acheteur le verra livré : les lignes déjà
@@ -168,6 +212,25 @@ async function createProgram({
 } = {}) {
 	const programData = pick(payload, PROGRAM_FIELDS);
 	const { lines = [] } = payload || {};
+	// Jour 100 : un abonnement est créé depuis un panier publié. Les lignes ne
+	// viennent jamais du client ; elles sont recopiées du panier, à l'échelle
+	// du nombre de paniers demandé pour chaque livraison.
+	let basket = null;
+	if (payload?.basket !== undefined && payload?.basket !== null && payload?.basket !== "") {
+		basket = await loadBasket({
+			basketId: payload.basket,
+			models,
+			publishedOnly: true,
+		});
+		programData.basket = basket._id;
+		programData.basketVersion = basket.version || 1;
+		programData.basketQuantity =
+			payload.basketQuantity === undefined ? 1 : Number(payload.basketQuantity);
+		if (!String(programData.name || "").trim()) programData.name = basket.name;
+	}
+	const sourceLines = basket
+		? subscriptionLines(basket, programData.basketQuantity)
+		: lines;
 	// La validation est intrinsèque au modèle : elle ne touche pas à la base
 	// et n'a pas besoin d'être injectée avec les opérations d'écriture.
 	const program = new SupplyProgram({ ...programData, account: accountId });
@@ -176,16 +239,16 @@ async function createProgram({
 		fail(Object.values(programErrors.errors)[0]?.message || "validation.supply_program_invalid", 400);
 	}
 
-	if (!Array.isArray(lines) || lines.length === 0) {
+	if (!Array.isArray(sourceLines) || sourceLines.length === 0) {
 		fail("validation.supply_program_line_product_required", 400);
 	}
-	if (lines.some((line) => {
+	if (sourceLines.some((line) => {
 		const quantity = Number(line?.quantity);
 		return !Number.isFinite(quantity) || quantity <= 0;
 	})) {
 		fail("validation.supply_program_line_quantity_invalid", 400);
 	}
-	const resolvedLines = await resolveLines(lines, models);
+	const resolvedLines = await resolveLines(sourceLines, models);
 	const placeholder = new mongoose.Types.ObjectId();
 	for (const line of resolvedLines) {
 		const errors = new SupplyProgramLine({ ...line, program: placeholder }).validateSync();
@@ -210,7 +273,13 @@ async function createProgram({
 	}));
 
 	return {
-		...programSummary(created, createdLines, predicted, now),
+		...programSummary(
+			created,
+			createdLines,
+			predicted,
+			now,
+			summaryContext(basket, programData.basketQuantity)
+		),
 		generated: generation?.inserted || 0,
 		program: created,
 		lines: createdLines,
@@ -231,6 +300,13 @@ async function listPrograms({
 		program: { $in: ids },
 		date: { $gte: startOfUTCDay(now) },
 	});
+	const basketIds = programs.map((program) => program?.basket).filter(Boolean);
+	const baskets = basketIds.length > 0 && models.Basket?.find
+		? await models.Basket.find({ _id: { $in: basketIds } })
+		: [];
+	const basketsById = new Map(
+		(baskets || []).map((basket) => [String(basket._id), basket])
+	);
 
 	const linesByProgram = new Map();
 	for (const line of lines || []) {
@@ -245,15 +321,17 @@ async function listPrograms({
 		occurrencesByProgram.get(key).push(occurrence);
 	}
 
-	return programs.map((program) =>
-		programSummary(
+	return programs.map((program) => {
+		const basket = basketsById.get(String(program?.basket));
+		return programSummary(
 			program,
 			linesByProgram.get(String(program?._id)) || [],
 			// Un programme en pause ou annulé n'a pas de prochaine livraison.
 			isActive(program) ? occurrencesByProgram.get(String(program?._id)) || [] : [],
-			now
-		)
-	);
+			now,
+			summaryContext(basket, program?.basketQuantity)
+		);
+	});
 }
 
 /** Détail d'un programme : lignes et livraisons à venir. */
@@ -278,9 +356,16 @@ async function getProgram({
 	const open = isActive(program)
 		? (occurrences || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date))
 		: [];
+	const basket = program.basket
+		? await loadBasket({ basketId: program.basket, models })
+		: null;
+	const basketLines = subscriptionLines(basket, 1);
 	const names = await productNames(
 		models,
-		(lines || []).map((line) => line?.product?._id || line?.product).filter(Boolean)
+		[
+			...(lines || []).map((line) => line?.product?._id || line?.product),
+			...basketLines.map((line) => line.product),
+		].filter(Boolean)
 	);
 	const withName = (line) => ({ ...line, name: names.get(String(line.product)) || null });
 	const upcoming = open.map((occurrence) => {
@@ -291,8 +376,9 @@ async function getProgram({
 		};
 	});
 	return {
-		...programSummary(program, lines, open, now),
+		...programSummary(program, lines, open, now, summaryContext(basket, program?.basketQuantity)),
 		program,
+		basket: basketView(basket, program?.basketQuantity, names),
 		lines: (lines || []).map((line) => withName(plainLine(line))),
 		upcoming,
 	};
@@ -318,12 +404,24 @@ async function setProgramStatus({
 }
 
 /** Charge une occurrence dont le programme appartient bien au compte. */
-async function loadOwnedOccurrence({ accountId, programId, occurrenceId, models, now }) {
+async function loadOwnedOccurrence({
+	accountId,
+	programId,
+	occurrenceId,
+	models,
+	now,
+	requireNoBasket = false,
+}) {
 	const program = await models.SupplyProgram.findOne({
 		_id: programId,
 		account: accountId,
 	});
 	if (!program) fail("validation.supply_program_not_found", 404);
+	// Jour 100 : le contenu d'un abonnement appartient au créateur du panier.
+	// Le client garde saut / pause / historique, mais plus le réglage des lignes.
+	if (requireNoBasket && program.basket) {
+		fail("validation.supply_program_lines_readonly", 400);
+	}
 	const occurrence = await models.DeliveryOccurrence.findOne({
 		_id: occurrenceId,
 		program: programId,
@@ -350,6 +448,7 @@ async function updateOccurrence({
 } = {}) {
 	const occurrence = await loadOwnedOccurrence({
 		accountId, programId, occurrenceId, models, now,
+		requireNoBasket: true,
 	});
 	if (!Array.isArray(lines) || lines.length === 0) {
 		fail("validation.supply_program_line_product_required", 400);

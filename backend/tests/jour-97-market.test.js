@@ -508,12 +508,10 @@ describe("Jour 97 — D. routes et i18n", () => {
 	const express = require("express");
 	const request = require("supertest");
 
-	test("D1 POST /supply-programs/:id/lines ajoute une ligne au programme", async () => {
+	test("D1 POST /supply-programs/:id/lines est refusé depuis le Jour 100", async () => {
 		const programService = require("../services/supply/programService");
 		const router = require("../routes/supplyProgramRoutes");
-		const spy = jest
-			.spyOn(programService, "addLine")
-			.mockResolvedValue({ line: { _id: oid(), quantity: 3 } });
+		const spy = jest.spyOn(programService, "addLine");
 		const app = express();
 		app.use(express.json());
 		app.use((req, res, next) => {
@@ -529,13 +527,9 @@ describe("Jour 97 — D. routes et i18n", () => {
 		const response = await request(app)
 			.post(`/api/v1/supply-programs/${id}/lines`)
 			.send({ product: String(product), quantity: 3 });
-		expect(response.status).toBe(201);
-		expect(response.body.data.line.quantity).toBe(3);
-		expect(spy.mock.calls[0][0]).toMatchObject({
-			programId: String(id),
-			productId: String(product),
-			quantity: 3,
-		});
+		expect(response.status).toBe(410);
+		expect(response.body.message).toBe("validation.supply_program_line_add_disabled");
+		expect(spy).not.toHaveBeenCalled();
 		spy.mockRestore();
 	});
 

@@ -796,7 +796,12 @@
     "basket_producer_filter_invalid": "Filtre producteur invalide",
     "basket_invalid": "Panier invalide",
     "supply_program_basket_quantity_invalid": "Le nombre de paniers par livraison doit être un entier supérieur ou égal à 1",
-    "supply_program_basket_version_invalid": "La version du panier doit être un entier supérieur ou égal à 1"
+    "supply_program_basket_version_invalid": "La version du panier doit être un entier supérieur ou égal à 1",
+    "supply_program_basket_required": "Choisissez un panier pour créer votre abonnement",
+    "supply_program_lines_readonly": "Le contenu du panier est fixé par son créateur : vous ne pouvez pas le modifier",
+    "supply_program_line_add_disabled": "Les produits ne peuvent plus être ajoutés un par un : choisissez un panier",
+    "basket_price_filter_invalid": "Filtre de prix invalide",
+    "basket_category_invalid": "Filtre de catégorie invalide"
   },
   "errors": {
     "server_error": "Erreur serveur interne",

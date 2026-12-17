@@ -73,16 +73,30 @@ function predictedDeliveryDates(program, now = new Date(), horizonDays = 14) {
 }
 
 /** Résumé affiché dans la liste et sur la fiche du programme. */
-function programSummary(program, lines = [], occurrences = [], now = new Date()) {
+function programSummary(program, lines = [], occurrences = [], now = new Date(), extra = {}) {
 	const nextDate = nextDeliveryDate(occurrences, now);
+	const basket = extra.basket;
+	const quantity = Number(extra.basketQuantity);
 	return {
 		id: program?._id,
 		name: program?.name,
 		rhythm: program?.rhythm,
 		status: program?.status || "active",
 		lineCount: (lines || []).filter(Boolean).length,
-		indicativeTotal: estimateDeliveryTotal(lines),
+		indicativeTotal:
+			basket && Number.isFinite(quantity) && quantity > 0
+				? Math.round(Number(basket.price || 0) * quantity)
+				: estimateDeliveryTotal(lines),
 		nextDate,
+		// Jour 100 : contexte de l'abonnement (absent sur les anciens programmes).
+		...(basket?._id
+			? {
+					basket: basket._id,
+					basketName: basket.name,
+					basketVersion: basket.version || 1,
+					basketQuantity: quantity,
+			  }
+			: {}),
 	};
 }
 

@@ -1,6 +1,7 @@
 // Jours 95-96 — routes HTTP des écrans « Mon programme ».
 // Le garde-fou B2B est posé sur le routeur (voir routes/supplyProgramRoutes.js).
 const catchAsync = require("../../utils/catchAsync");
+const AppError = require("../../utils/appError");
 const programService = require("../../services/supply/programService");
 
 const accountOf = (req) => req.user?._id || req.user?.id;
@@ -18,6 +19,10 @@ exports.listPrograms = catchAsync(async (req, res) => {
 });
 
 exports.createProgram = catchAsync(async (req, res) => {
+	// Jour 100 : le client choisit un panier, il ne compose plus ses lignes.
+	if (!req.body?.basket) {
+		throw new AppError("validation.supply_program_basket_required", 400);
+	}
 	const program = await programService.createProgram({
 		accountId: accountOf(req),
 		payload: req.body || {},
@@ -29,18 +34,11 @@ exports.createProgram = catchAsync(async (req, res) => {
 	});
 });
 
-exports.addLine = catchAsync(async (req, res) => {
-	const result = await programService.addLine({
-		accountId: accountOf(req),
-		programId: req.params.id,
-		productId: req.body?.product,
-		quantity: req.body?.quantity,
-		isTestView: req.user?.isTestAccount === true,
-	});
-	res.status(201).json({
-		status: "success",
-		data: { line: result.line },
-	});
+// Jour 100 : l'ajout de produit au programme par le client est supprimé.
+// Le service reste en place pour les anciens programmes composés par le client
+// (lecture seule), mais plus aucune route ne peut écrire de ligne.
+exports.addLine = catchAsync(async () => {
+	throw new AppError("validation.supply_program_line_add_disabled", 410);
 });
 
 exports.getProgram = catchAsync(async (req, res) => {

@@ -10,6 +10,9 @@ const ProgramsList = React.lazy(
 const ProgramCreate = React.lazy(
 	() => import("../../../pages/dashboard/restaurateur/ProgramCreate"),
 );
+const BasketSubscribe = React.lazy(
+	() => import("../../../pages/dashboard/restaurateur/BasketSubscribe"),
+);
 const ProgramDetail = React.lazy(
 	() => import("../../../pages/dashboard/restaurateur/ProgramDetail"),
 );
@@ -84,7 +87,12 @@ export const restaurateurRoutes = [
 	{
 		path: "/restaurateur/programmes/nouveau",
 		element: <ProgramCreate />,
-		title: "Nouveau programme",
+		title: "Catalogue des paniers",
+	},
+	{
+		path: "/restaurateur/programmes/nouveau/:basketId",
+		element: <BasketSubscribe />,
+		title: "Abonnement à un panier",
 	},
 	{
 		path: "/restaurateur/programmes/:id",

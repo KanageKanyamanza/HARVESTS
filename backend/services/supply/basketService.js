@@ -505,7 +505,19 @@ async function buildView(basket, models, { owner = false } = {}) {
 	return view;
 }
 
-/** Catalogue acheteur : uniquement les paniers publiés. */
+/** Borne de prix du catalogue : absente ou nombre fini positif, sinon refus. */
+function priceBound(value) {
+	if (value === undefined || value === null || value === "") return null;
+	const number = Number(value);
+	if (!Number.isFinite(number) || number < 0) {
+		fail("validation.basket_price_filter_invalid", 400);
+	}
+	return number;
+}
+
+/** Catalogue acheteur : uniquement les paniers publiés. Les filtres catégorie
+ *  et prix s'appliquent après la lecture (un panier n'a pas de catégorie
+ *  propre : elle vient de ses lignes). */
 async function listPublishedBaskets({ filters = {}, models = defaultModels() } = {}) {
 	const query = { status: "published" };
 	const producer = filters?.producer ?? filters?.producerId;
@@ -515,10 +527,41 @@ async function listPublishedBaskets({ filters = {}, models = defaultModels() } =
 		}
 		query["creator.producer"] = producer;
 	}
+	const min = priceBound(filters?.priceMin ?? filters?.minPrice);
+	const max = priceBound(filters?.priceMax ?? filters?.maxPrice);
+	if (min !== null && max !== null && min > max) {
+		fail("validation.basket_price_filter_invalid", 400);
+	}
+
+	let categoryProducts = null;
+	if (filters?.category !== undefined && filters?.category !== null && filters?.category !== "") {
+		if (typeof filters.category !== "string") {
+			fail("validation.basket_category_invalid", 400);
+		}
+		const products = models.Product?.find
+			? await models.Product.find(
+					{ category: filters.category, ...PURCHASABLE_PRODUCT },
+					"_id"
+			  )
+			: [];
+		categoryProducts = new Set((products || []).map((product) => String(product._id)));
+	}
+
 	const baskets = await models.Basket.find(query);
-	const published = (baskets || []).filter(
-		(basket) => (basketData(basket).status || "") === "published"
-	);
+	const published = (baskets || []).filter((basket) => {
+		const data = basketData(basket);
+		if ((data.status || "") !== "published") return false;
+		const price = Number(data.price || 0);
+		if (min !== null && !(price >= min)) return false;
+		if (max !== null && !(price <= max)) return false;
+		if (
+			categoryProducts &&
+			!(data.lines || []).some((line) => categoryProducts.has(String(line.product)))
+		) {
+			return false;
+		}
+		return true;
+	});
 	return Promise.all(published.map((basket) => buildView(basket, models)));
 }
 

@@ -7,6 +7,7 @@
  * Toutes les dates sont des dates calendaires UTC (voir utils/supplyProgram).
  */
 const Notification = require("../../models/Notification");
+const Basket = require("../../models/Basket");
 const SupplyProgram = require("../../models/SupplyProgram");
 const SupplyProgramLine = require("../../models/SupplyProgramLine");
 const DeliveryOccurrence = require("../../models/DeliveryOccurrence");
@@ -19,8 +20,10 @@ const {
 	isCutoffReached,
 	isReminderDue,
 } = require("../../utils/supplyProgram");
+const { subscriptionLines } = require("../../utils/basket");
 
 const defaultModels = () => ({
+	Basket,
 	SupplyProgram,
 	SupplyProgramLine,
 	DeliveryOccurrence,
@@ -147,13 +150,13 @@ async function freezeDueOccurrences({
 
 	// Un programme mis en pause ou annulé après la génération ne doit pas être
 	// livré : ses occurrences sont closes au lieu d'être gelées.
-	const statusByProgram = new Map();
+	const programsById = new Map();
 	if (due.length > 0) {
 		const programs = await models.SupplyProgram.find({
 			_id: { $in: [...new Set(due.map((occurrence) => String(occurrence.program)))] },
 		});
 		for (const program of Array.isArray(programs) ? programs : []) {
-			statusByProgram.set(String(program?._id), program?.status || "active");
+			programsById.set(String(program?._id), program);
 		}
 	}
 
@@ -161,7 +164,8 @@ async function freezeDueOccurrences({
 	let failed = 0;
 	let closed = 0;
 	for (const occurrence of due) {
-		const programStatus = statusByProgram.get(String(occurrence.program));
+		const program = programsById.get(String(occurrence.program));
+		const programStatus = program?.status || "active";
 		if (programStatus === "paused" || programStatus === "cancelled") {
 			try {
 				occurrence.status = programStatus === "paused" ? "skipped" : "cancelled";
@@ -177,11 +181,23 @@ async function freezeDueOccurrences({
 			continue;
 		}
 		try {
-			const lines = linesFor
-				? await linesFor(occurrence)
-				: await models.SupplyProgramLine.find({
-						program: occurrence.program,
-					});
+			// Jour 100 : un abonnement puise son contenu dans le panier **au
+			// moment du gel**. Une modification du créateur entre la souscription
+			// et 18 h la veille s'applique donc aux occurrences non encore
+			// figées, jamais à une livraison déjà gelée.
+			let lines = null;
+			if (program?.basket && models.Basket?.findOne) {
+				const basket = await models.Basket.findOne({ _id: program.basket });
+				const fromBasket = subscriptionLines(basket, program.basketQuantity);
+				if (fromBasket.length > 0) lines = fromBasket;
+			}
+			if (!lines) {
+				lines = linesFor
+					? await linesFor(occurrence)
+					: await models.SupplyProgramLine.find({
+							program: occurrence.program,
+					  });
+			}
 			occurrence.freeze(lines, now);
 			await occurrence.save();
 			frozen += 1;

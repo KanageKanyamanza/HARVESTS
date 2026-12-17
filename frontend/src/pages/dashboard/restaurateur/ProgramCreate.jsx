@@ -1,13 +1,17 @@
-// Jour 95 — création d'un programme depuis un modèle ou depuis le marché.
+// Jour 100 — catalogue des paniers publiés : le client choisit un panier
+// composé par un producteur ou un admin, puis s'y abonne (BasketSubscribe).
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiChevronRight, FiFilter, FiPackage, FiX } from "react-icons/fi";
+import CloudinaryImage from "../../../components/common/CloudinaryImage";
 import { useNotifications } from "../../../hooks/useNotifications";
-import { supplyProgramService } from "../../../services";
+import { basketService } from "../../../services/basketService";
+import { restaurateurService } from "../../../services";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
+import { getVendorName } from "../../../utils/productUtils";
 import {
 	BackLink,
 	ProgramHeader,
@@ -18,231 +22,102 @@ import {
 	inputClass,
 	labelClass,
 	primaryButtonClass,
-	sectionTitleClass,
 } from "./ProgramLayout";
 import { isPlanRequired, useProgramBase } from "./useProgramBase";
 
-const RHYTHMS = ["daily", "weekly", "biweekly", "monthly"];
-const WEEKDAYS = [
-	"monday",
-	"tuesday",
-	"wednesday",
-	"thursday",
-	"friday",
-	"saturday",
-	"sunday",
+const CATEGORIES = [
+	"vegetables",
+	"fruits",
+	"cereals",
+	"legumes",
+	"tubers",
+	"spices",
+	"dairy",
+	"meat",
+	"fish",
+	"processed-foods",
+	"beverages",
+	"other",
 ];
 
-// Les quatre modèles du prototype (Jour 109) sont déjà utilisables comme point
-// de départ : ils remplissent le rythme et suggèrent des produits du marché.
-const TEMPLATES = [
-	{ id: "essentiels", rhythm: "weekly", days: ["monday", "thursday"] },
-	{ id: "petitDejeuner", rhythm: "daily", days: [] },
-	{ id: "barAJus", rhythm: "biweekly", days: ["tuesday"] },
-	{ id: "fruitsBureau", rhythm: "weekly", days: ["friday"] },
+const PRICE_RANGES = [
+	{ value: "", min: "", max: "" },
+	{ value: "low", min: "", max: 5000 },
+	{ value: "medium", min: 5000, max: 15000 },
+	{ value: "high", min: 15000, max: "" },
 ];
 
+const EMPTY_FILTERS = { category: "", producer: "", price: "" };
+
+const basketName = (basket) => toPlainText(basket?.name, "");
+
+const basketPhoto = (basket) => {
+	const photo = basket?.photo;
+	if (!photo) return null;
+	return typeof photo === "string" ? photo : null;
+};
 
 const ProgramCreate = () => {
-	const { t } = useTranslation(["supply-program", "common"]);
+	const { t } = useTranslation(["basket", "supply-program", "common"]);
 	const navigate = useNavigate();
-	const [searchParams] = useSearchParams();
 	const programBase = useProgramBase();
-	const { showError, showSuccess } = useNotifications();
-	const [products, setProducts] = useState([]);
-	const [search, setSearch] = useState("");
-	const [form, setForm] = useState({
-		name: "",
-		rhythm: "weekly",
-		deliveryDays: ["monday"],
-		monthlyDay: 1,
-		start: "05:00",
-		end: "08:00",
-		street: "",
-		city: "",
-		region: "",
-	});
-	const [lines, setLines] = useState([]);
-	const [saving, setSaving] = useState(false);
-	// "checking" | "ok" | "locked" : un compte gratuit ne voit pas le formulaire.
-	const [access, setAccess] = useState("checking");
+	const { showError } = useNotifications();
+	const [baskets, setBaskets] = useState([]);
+	const [filters, setFilters] = useState(EMPTY_FILTERS);
+	const [suppliers, setSuppliers] = useState([]);
+	const [sheet, setSheet] = useState(null);
+	const [loading, setLoading] = useState(true);
+	const [locked, setLocked] = useState(false);
 
 	useEffect(() => {
 		let active = true;
-		supplyProgramService
-			.list()
-			.then(() => active && setAccess("ok"))
-			.catch((error) => active && setAccess(isPlanRequired(error) ? "locked" : "ok"));
+		setLoading(true);
+		const range = PRICE_RANGES.find((entry) => entry.value === filters.price) || PRICE_RANGES[0];
+		basketService.catalog
+			.list({
+				category: filters.category,
+				producer: filters.producer,
+				priceMin: range.min,
+				priceMax: range.max,
+			})
+			.then((response) => {
+				if (active) setBaskets(response?.data?.data?.baskets || []);
+			})
+			.catch((error) => {
+				if (!active) return;
+				if (isPlanRequired(error)) setLocked(true);
+				else showError(t("basket:catalog.loadError"));
+			})
+			.finally(() => {
+				if (active) setLoading(false);
+			});
+		return () => {
+			active = false;
+		};
+	}, [filters, showError, t]);
+
+	useEffect(() => {
+		let active = true;
+		restaurateurService
+			.discoverSuppliers({ limit: 50 })
+			.then((response) => {
+				if (active) setSuppliers(response?.data?.data?.suppliers || []);
+			})
+			.catch(() => {
+				/* Le filtre producteur est facultatif. */
+			});
 		return () => {
 			active = false;
 		};
 	}, []);
 
-	useEffect(() => {
-		let active = true;
-		// Catalogue du marché professionnel : uniquement les produits qu'un
-		// programme accepte (unité kg / botte / cagette / pièce, en vente), avec
-		// leur minimum de commande.
-		supplyProgramService
-			.market({ limit: 50 })
-			.then((response) => {
-				const list = response?.data?.data?.products || [];
-				if (active) {
-					setProducts(list.filter((product) => product.eligible).map((product) => ({ ...product, _id: product.id })));
-				}
-			})
-			.catch(() => {
-				if (active) showError(t("supply-program:create.loadError"));
-			});
-		return () => {
-			active = false;
-		};
-	}, [showError, t]);
-
-	// Jour 97 — « ajouter au programme » depuis le marché : le produit et la
-	// quantité arrivent par l'URL, la ligne est préremplie une seule fois.
-	useEffect(() => {
-		const productId = searchParams.get("product");
-		if (!productId) return undefined;
-		let active = true;
-		supplyProgramService
-			.marketProduct(productId)
-			.then((response) => {
-				const product = response?.data?.data?.product;
-				if (!active || !product) return;
-				const requested = Number(searchParams.get("quantity"));
-				const minimum = Number(product.minimumOrderQuantity) || 0;
-				const quantity = Math.max(
-					Number.isFinite(requested) && requested > 0 ? requested : minimum,
-					minimum,
-					0.1
-				);
-				setLines((previous) =>
-					previous.some((line) => String(line.product) === String(product.id))
-						? previous
-						: [
-								...previous,
-								{
-									product: product.id,
-									label: toPlainText(product.name, ""),
-									quantity,
-									minimum: Number(product.minimumOrderQuantity) || 0,
-									unit: product.unit,
-									referencePrice: Number(product.price || 0),
-								},
-						  ]
-				);
-			})
-			.catch(() => {
-				/* Le formulaire reste utilisable sans le produit prérempli. */
-			});
-		return () => {
-			active = false;
-		};
-	}, [searchParams]);
-
-	const matched = useMemo(() => {
-		const term = search.trim().toLowerCase();
-		return products
-			.filter((product) => {
-				if (!term) return true;
-				const label = toPlainText(product.name, "").toLowerCase();
-				return label.includes(term);
-			})
-			.filter((product) => !lines.some((line) => line.product === product._id))
-			.slice(0, 12);
-	}, [products, search, lines]);
-
-	const indicativeTotal = lines.reduce(
-		(total, line) => total + Number(line.quantity || 0) * Number(line.referencePrice || 0),
-		0
+	const activeFilters = useMemo(
+		() => Object.entries(filters).filter(([, value]) => Boolean(value)).length,
+		[filters]
 	);
-	const nextDate = useMemo(() => {
-		const today = new Date();
-		for (let offset = 1; offset <= 14; offset += 1) {
-			const date = new Date(today.getTime() + offset * 86400000);
-			const day = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][date.getUTCDay()];
-			if (form.rhythm === "daily") return date;
-			if (form.deliveryDays.includes(day)) return date;
-			if (form.rhythm === "monthly" && date.getUTCDate() === Number(form.monthlyDay)) return date;
-		}
-		return null;
-	}, [form.rhythm, form.deliveryDays, form.monthlyDay]);
+	const language = getCurrentLanguage();
 
-	const applyTemplate = (template) => {
-		setForm((previous) => ({
-			...previous,
-			name: t(`supply-program:create.templates.${template.id}`),
-			rhythm: template.rhythm,
-			deliveryDays: template.days,
-		}));
-	};
-
-	const addLine = (product) => {
-		setLines((previous) => [
-			...previous,
-			{
-				product: product._id,
-				label: toPlainText(product.name, ""),
-				// Le serveur refuse une quantité sous le minimum : on part du minimum.
-				quantity: Math.max(Number(product.minimumOrderQuantity) || 0, 1),
-				minimum: Number(product.minimumOrderQuantity) || 0,
-				unit: product.unit || "kg",
-				referencePrice: Number(product.price || 0),
-			},
-		]);
-	};
-
-	const submit = async (event) => {
-		event.preventDefault();
-		if (lines.length === 0) {
-			showError(t("supply-program:create.missingProduct"));
-			return;
-		}
-		const tooLow = lines.find((line) => !(Number(line.quantity) > 0) || Number(line.quantity) < Number(line.minimum || 0));
-		if (tooLow) {
-			showError(
-				t("supply-program:create.belowMinimum", {
-					product: tooLow.label,
-					quantity: tooLow.minimum || 0.1,
-					unit: tooLow.unit,
-				})
-			);
-			return;
-		}
-		setSaving(true);
-		try {
-			await supplyProgramService.create({
-				name: form.name,
-				rhythm: form.rhythm,
-				deliveryDays: form.deliveryDays,
-				monthlyDay: form.rhythm === "monthly" ? Number(form.monthlyDay) : undefined,
-				deliveryWindow: { start: form.start, end: form.end },
-				deliveryAddress: {
-					street: form.street,
-					city: form.city,
-					region: form.region,
-				},
-				lines: lines.map(({ label: _label, minimum: _minimum, ...line }) => line),
-			});
-			showSuccess(t("supply-program:saved"));
-			navigate(programBase);
-		} catch (error) {
-			if (isPlanRequired(error)) return setAccess("locked");
-			showError(error.response?.data?.message || t("supply-program:create.saveError"));
-		} finally {
-			setSaving(false);
-		}
-	};
-
-	if (access === "locked") return <ProgramLockedPage />;
-	if (access === "checking") {
-		return (
-			<ProgramPage>
-				<ProgramSkeleton />
-			</ProgramPage>
-		);
-	}
+	if (locked) return <ProgramLockedPage />;
 
 	return (
 		<ProgramPage>
@@ -250,301 +125,245 @@ const ProgramCreate = () => {
 				{t("supply-program:backToPrograms")}
 			</BackLink>
 			<ProgramHeader
-				eyebrow={t("supply-program:eyebrow")}
-				title={t("supply-program:create.titleStart")}
-				highlight={t("supply-program:create.titleHighlight")}
-				subtitle={t("supply-program:create.intro")}
+				eyebrow={t("basket:catalog.eyebrow")}
+				title={t("basket:catalog.titleStart")}
+				highlight={t("basket:catalog.titleHighlight")}
+				subtitle={t("basket:catalog.subtitle")}
 			/>
 
-			<form onSubmit={submit} className="grid gap-6 lg:grid-cols-3 animate-fade-in-up">
-				<div className="lg:col-span-2 space-y-6">
-					<section className={cardClass}>
-						<h2 className={sectionTitleClass}>
-							{t("supply-program:create.fromTemplate")}
-						</h2>
-						<p className="text-xs text-gray-700">{t("supply-program:create.templateHint")}</p>
-						<div className="grid gap-2 sm:grid-cols-2">
-							{TEMPLATES.map((template) => (
-								<button
-									key={template.id}
-									type="button"
-									onClick={() => applyTemplate(template)}
-									className="text-left px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50/70 text-sm font-bold text-gray-800 hover:border-orange-300 hover:bg-orange-50 transition-all"
-								>
-									{t(`supply-program:create.templates.${template.id}`)}
-								</button>
-							))}
-						</div>
-					</section>
-
-					<section className={cardClass}>
-						<h2 className={sectionTitleClass}>{t("supply-program:create.settings")}</h2>
-						<div>
-							<label className={labelClass} htmlFor="program-name">
-								{t("supply-program:create.name")}
-							</label>
-							<input
-								id="program-name"
-								className={inputClass}
-								value={form.name}
-								placeholder={t("supply-program:create.namePlaceholder")}
-								onChange={(event) => setForm({ ...form, name: event.target.value })}
-								required
-							/>
-						</div>
-						<div className="grid gap-4 sm:grid-cols-2">
-							<div>
-								<label className={labelClass} htmlFor="program-rhythm">
-									{t("supply-program:create.rhythm")}
-								</label>
-								<select
-									id="program-rhythm"
-									className={inputClass}
-									value={form.rhythm}
-									onChange={(event) => setForm({ ...form, rhythm: event.target.value })}
-								>
-									{RHYTHMS.map((rhythm) => (
-										<option key={rhythm} value={rhythm}>
-											{t(`supply-program:rhythm.${rhythm}`)}
-										</option>
-									))}
-								</select>
-							</div>
-							{form.rhythm === "monthly" && (
-								<div>
-									<label className={labelClass} htmlFor="program-monthly-day">
-										{t("supply-program:create.monthlyDay")}
-									</label>
-									<input
-										id="program-monthly-day"
-										type="number"
-										min="1"
-										max="28"
-										className={inputClass}
-										value={form.monthlyDay}
-										onChange={(event) =>
-											setForm({ ...form, monthlyDay: Number(event.target.value) })
-										}
-									/>
-								</div>
-							)}
-						</div>
-						{(form.rhythm === "weekly" || form.rhythm === "biweekly") && (
-							<fieldset>
-								<legend className={labelClass}>{t("supply-program:create.deliveryDays")}</legend>
-								<div className="flex flex-wrap gap-2">
-									{WEEKDAYS.map((day) => {
-										const checked = form.deliveryDays.includes(day);
-										return (
-											<label
-												key={day}
-												className={`px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer ${
-													checked
-														? "bg-orange-500 text-white border-orange-500"
-														: "bg-white text-gray-700 border-gray-300"
-												}`}
-											>
-												<input
-													type="checkbox"
-													className="sr-only"
-													checked={checked}
-													onChange={() =>
-														setForm({
-															...form,
-															deliveryDays: checked
-																? form.deliveryDays.filter((item) => item !== day)
-																: [...form.deliveryDays, day],
-														})
-													}
-												/>
-												{t(`supply-program:days.${day}`)}
-											</label>
-										);
-									})}
-								</div>
-							</fieldset>
-						)}
-						<div className="grid grid-cols-2 gap-4">
-							<div>
-								<label className={labelClass} htmlFor="program-start">
-									{t("supply-program:create.start")}
-								</label>
-								<input
-									id="program-start"
-									type="time"
-									className={inputClass}
-									value={form.start}
-									onChange={(event) => setForm({ ...form, start: event.target.value })}
-									required
-								/>
-							</div>
-							<div>
-								<label className={labelClass} htmlFor="program-end">
-									{t("supply-program:create.end")}
-								</label>
-								<input
-									id="program-end"
-									type="time"
-									className={inputClass}
-									value={form.end}
-									onChange={(event) => setForm({ ...form, end: event.target.value })}
-									required
-								/>
-							</div>
-						</div>
-						<div className="grid gap-4 sm:grid-cols-3">
-							{["street", "city", "region"].map((field) => (
-								<div key={field}>
-									<label className={labelClass} htmlFor={`program-${field}`}>
-										{t(`supply-program:create.${field}`)}
-									</label>
-									<input
-										id={`program-${field}`}
-										className={inputClass}
-										value={form[field]}
-										onChange={(event) => setForm({ ...form, [field]: event.target.value })}
-										required
-									/>
-								</div>
-							))}
-						</div>
-					</section>
-
-					<section className={cardClass}>
-						<h2 className={sectionTitleClass}>
-							{t("supply-program:create.fromMarket")}
-						</h2>
-						<p className="text-xs text-gray-700">{t("supply-program:create.marketHint")}</p>
-						<input
+			<section className={cardClass}>
+				<div className="flex flex-wrap items-end gap-4">
+					<div className="min-w-[180px] flex-1">
+						<label className={labelClass} htmlFor="basket-category">
+							{t("supply-program:market.category")}
+						</label>
+						<select
+							id="basket-category"
 							className={inputClass}
-							value={search}
-							placeholder={t("supply-program:create.search")}
-							onChange={(event) => setSearch(event.target.value)}
-						/>
-						<div className="space-y-2 max-h-64 overflow-y-auto">
-							{matched.length === 0 && (
-								<p className="text-sm text-gray-700">{t("supply-program:create.noMatch")}</p>
-							)}
-							{matched.map((product) => (
-								<div
-									key={product._id}
-									className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-gray-50/70 border border-gray-100"
-								>
-									<div className="min-w-0">
-										<p className="text-sm font-bold text-gray-900 truncate">
-											{toPlainText(product.name, "")}
-										</p>
-										<p className="text-xs text-gray-700">
-											{formatPriceForLanguage(
-												Number(product.price || 0),
-												"FCFA",
-												getCurrentLanguage()
-											)}
-										</p>
-									</div>
-									<button
-										type="button"
-										onClick={() => addLine(product)}
-										className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-orange-50 text-[10px] font-black uppercase tracking-wider text-orange-700 hover:bg-orange-100 transition-colors"
-									>
-										<FiPlus aria-hidden="true" />
-										{t("supply-program:create.add")}
-									</button>
-								</div>
+							value={filters.category}
+							onChange={(event) =>
+								setFilters({ ...filters, category: event.target.value })
+							}
+						>
+							<option value="">{t("supply-program:market.allCategories")}</option>
+							{CATEGORIES.map((category) => (
+								<option key={category} value={category}>
+									{t(`supply-program:market.categories.${category}`, {
+										defaultValue: category,
+									})}
+								</option>
 							))}
-						</div>
-						<div className="space-y-2">
-							<h3 className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-								{t("supply-program:create.products")}
-							</h3>
-							{lines.length === 0 && (
-								<p className="text-sm text-gray-700">{t("supply-program:create.noProduct")}</p>
-							)}
-							{lines.map((line) => (
-								<div key={line.product} className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-orange-50/50 border border-orange-100/70">
-									<span className="flex-1 text-sm text-gray-900 truncate">{line.label}</span>
-									<input
-										type="number"
-										min={line.minimum || 0.1}
-										step="0.1"
-										className="w-20 px-3 py-1.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-										aria-label={t("supply-program:create.quantity")}
-										value={line.quantity}
-										onChange={(event) =>
-											setLines((previous) =>
-												previous.map((item) =>
-													item.product === line.product
-														? { ...item, quantity: Number(event.target.value) }
-														: item
-												)
-											)
-										}
-									/>
-									<span className="text-xs text-gray-700">
-										{line.unit}
-										{line.minimum > 0 && (
-											<span className="block text-[10px] text-gray-500">
-												{t("supply-program:create.minimumShort", { quantity: line.minimum, unit: line.unit })}
-											</span>
-										)}
-									</span>
-									<button
-										type="button"
-										onClick={() =>
-											setLines((previous) =>
-												previous.filter((item) => item.product !== line.product)
-											)
-										}
-										className="text-gray-600 hover:text-red-600"
-										aria-label={t("supply-program:create.remove")}
-									>
-										<FiTrash2 aria-hidden="true" />
-									</button>
-								</div>
+						</select>
+					</div>
+					<div className="min-w-[180px] flex-1">
+						<label className={labelClass} htmlFor="basket-producer">
+							{t("basket:catalog.producer")}
+						</label>
+						<select
+							id="basket-producer"
+							className={inputClass}
+							value={filters.producer}
+							onChange={(event) =>
+								setFilters({ ...filters, producer: event.target.value })
+							}
+						>
+							<option value="">{t("basket:catalog.allProducers")}</option>
+							{suppliers.map((supplier) => (
+								<option key={supplier._id} value={supplier._id}>
+									{getVendorName(supplier)}
+								</option>
 							))}
-						</div>
-					</section>
+						</select>
+					</div>
+					<div className="min-w-[180px] flex-1">
+						<label className={labelClass} htmlFor="basket-price">
+							{t("basket:catalog.price")}
+						</label>
+						<select
+							id="basket-price"
+							className={inputClass}
+							value={filters.price}
+							onChange={(event) =>
+								setFilters({ ...filters, price: event.target.value })
+							}
+						>
+							{PRICE_RANGES.map((range) => (
+								<option key={range.value} value={range.value}>
+									{t(`basket:catalog.priceRanges.${range.value || "all"}`)}
+								</option>
+							))}
+						</select>
+					</div>
+					{activeFilters > 0 && (
+						<button
+							type="button"
+							onClick={() => setFilters(EMPTY_FILTERS)}
+							className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:text-orange-600"
+						>
+							<FiX className="h-4 w-4" aria-hidden="true" />
+							{t("supply-program:market.reset")}
+						</button>
+					)}
+					<span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-500">
+						<FiFilter className="h-4 w-4" aria-hidden="true" />
+						{t("basket:catalog.results", { count: baskets.length })}
+					</span>
 				</div>
+			</section>
 
-				<aside className={`${cardClass} h-fit lg:sticky lg:top-24`}>
-					<h2 className={sectionTitleClass}>
-						{t("supply-program:create.summary")}
-					</h2>
-					<dl className="mt-4 space-y-3">
-						<div>
-							<dt className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-								{t("supply-program:create.perDelivery")}
-							</dt>
-							<dd className="text-2xl font-[1000] text-gray-900 tracking-tight mt-1">
-								{formatPriceForLanguage(indicativeTotal, "FCFA", getCurrentLanguage())}
-							</dd>
-						</div>
-						<div>
-							<dt className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-								{t("supply-program:create.nextDate")}
-							</dt>
-							<dd className="text-sm font-bold text-gray-900 mt-1">
-								{nextDate
-									? nextDate.toLocaleDateString(
-											getCurrentLanguage() === "en" ? "en-GB" : "fr-FR",
-											{ day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }
-									  )
-									: "—"}
-							</dd>
-						</div>
-					</dl>
-					<p className="text-[11px] text-gray-600 mt-4">
-						{t("supply-program:create.productsHint")}
+			{loading ? (
+				<ProgramSkeleton />
+			) : baskets.length === 0 ? (
+				<div className="bg-white/50 backdrop-blur-sm border-2 border-dashed border-gray-200 rounded-3xl p-12 text-center animate-fade-in-up">
+					<FiPackage className="h-10 w-10 text-gray-300 mx-auto mb-4" aria-hidden="true" />
+					<h3 className="text-lg font-black text-gray-900 mb-2">
+						{t("basket:catalog.empty")}
+					</h3>
+					<p className="text-gray-500 text-sm max-w-md mx-auto">
+						{t("basket:catalog.emptyHint")}
 					</p>
-					<button
-						type="submit"
-						disabled={saving}
-						className={`${primaryButtonClass} w-full mt-5`}
+				</div>
+			) : (
+				<div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 animate-fade-in-up delay-100">
+					{baskets.map((basket) => (
+						<article
+							key={basket._id}
+							className="group bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300"
+						>
+							<div className="relative h-36 bg-gradient-to-br from-orange-50 to-amber-50">
+								{basketPhoto(basket) ? (
+									<CloudinaryImage
+										src={basketPhoto(basket)}
+										alt={basketName(basket)}
+										className="w-full h-full object-cover"
+									/>
+								) : (
+									<div className="w-full h-full flex items-center justify-center">
+										<FiPackage className="h-10 w-10 text-orange-200" aria-hidden="true" />
+									</div>
+								)}
+							</div>
+							<div className="p-5 flex-1 flex flex-col gap-3">
+								<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
+									{basketName(basket)}
+								</h2>
+								{basket.description && (
+									<p className="text-xs text-gray-600 line-clamp-2">{basket.description}</p>
+								)}
+								<p className="text-xs text-gray-600">
+									{(basket.lines || []).length}{" "}
+									{t("basket:catalog.products")}
+									{basket.totalWeight != null &&
+										` · ${t("basket:catalog.weightValue", {
+											value: basket.totalWeight,
+										})}`}
+								</p>
+								<div className="flex items-baseline justify-between gap-3">
+									<p className="text-xl font-[1000] text-gray-900 tracking-tight">
+										{formatPriceForLanguage(basket.price, "FCFA", language)}
+									</p>
+									<p className="text-[10px] font-black uppercase tracking-widest text-gray-500 text-right">
+										{(basket.rhythms || [])
+											.map((rhythm) => t(`basket:rhythms.${rhythm}`))
+											.join(" · ")}
+									</p>
+								</div>
+								<button
+									type="button"
+									onClick={() => setSheet(basket)}
+									className={`${primaryButtonClass} w-full mt-auto`}
+								>
+									{t("basket:catalog.view")}
+									<FiChevronRight className="h-4 w-4" aria-hidden="true" />
+								</button>
+							</div>
+						</article>
+					))}
+				</div>
+			)}
+
+			{sheet && (
+				<div
+					className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4"
+					role="dialog"
+					aria-modal="true"
+					aria-label={basketName(sheet)}
+					onClick={() => setSheet(null)}
+				>
+					<div
+						className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-[1.75rem] shadow-2xl p-6 space-y-5"
+						onClick={(event) => event.stopPropagation()}
 					>
-						{t("supply-program:create.submit")}
-					</button>
-				</aside>
-			</form>
+						<div className="flex items-start justify-between gap-4">
+							<div>
+								<p className="text-[10px] font-black uppercase tracking-widest text-orange-600">
+									{t("basket:catalog.sheet")}
+								</p>
+								<h2 className="text-2xl font-[1000] text-gray-900 tracking-tight leading-tight">
+									{basketName(sheet)}
+								</h2>
+							</div>
+							<button
+								type="button"
+								onClick={() => setSheet(null)}
+								className="p-2 rounded-full text-gray-500 hover:bg-gray-100"
+								aria-label={t("supply-program:market.close")}
+							>
+								<FiX className="h-5 w-5" aria-hidden="true" />
+							</button>
+						</div>
+						{sheet.description && (
+							<p className="text-sm text-gray-700">{sheet.description}</p>
+						)}
+						<div className="rounded-2xl bg-orange-50/70 border border-orange-100/70 p-4 flex items-center justify-between gap-3">
+							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
+								{t("basket:catalog.price")}
+							</p>
+							<p className="text-xl font-[1000] text-gray-900">
+								{formatPriceForLanguage(sheet.price, "FCFA", language)}
+							</p>
+						</div>
+						<div>
+							<h3 className="text-[10px] font-black uppercase tracking-widest text-gray-600 mb-2">
+								{t("basket:detail.contents")}
+							</h3>
+							<ul className="space-y-2">
+								{(sheet.lines || []).map((line) => (
+									<li
+										key={String(line.product)}
+										className="flex items-center justify-between gap-3 rounded-xl bg-gray-50/70 border border-gray-100 px-3 py-2.5 text-sm"
+									>
+										<span className="font-bold text-gray-900 truncate">
+											{line.name || String(line.product)}
+										</span>
+										<span className="text-xs text-gray-600 whitespace-nowrap">
+											{line.quantity} {line.unit}
+										</span>
+									</li>
+								))}
+							</ul>
+							{sheet.totalWeight != null && (
+								<p className="text-xs text-gray-600 mt-2">
+									{t("basket:catalog.weightValue", { value: sheet.totalWeight })}
+								</p>
+							)}
+						</div>
+						<p className="text-xs text-gray-700">
+							{t("basket:catalog.rhythmsHint")}:{" "}
+							{(sheet.rhythms || [])
+								.map((rhythm) => t(`basket:rhythms.${rhythm}`))
+								.join(" · ")}
+						</p>
+						<button
+							type="button"
+							onClick={() => navigate(`${programBase}/nouveau/${sheet._id}`)}
+							className={`${primaryButtonClass} w-full`}
+						>
+							{t("basket:catalog.subscribe")}
+						</button>
+					</div>
+				</div>
+			)}
 		</ProgramPage>
 	);
 };

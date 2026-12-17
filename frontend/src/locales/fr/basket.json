@@ -108,5 +108,45 @@
     "noLines": "Aucun produit dans ce panier.",
     "outOfSeason": "Hors saison",
     "substitute": "Substitut : {{name}}"
+  },
+  "catalog": {
+    "eyebrow": "Paniers",
+    "titleStart": "Choisissez votre",
+    "titleHighlight": "panier",
+    "subtitle": "Un panier de produits frais composé par un producteur, auquel vous vous abonnez.",
+    "newShort": "Choisir un panier",
+    "backToCatalog": "Retour aux paniers",
+    "allProducers": "Tous les producteurs",
+    "producer": "Producteur",
+    "price": "Prix du panier",
+    "priceRanges": {
+      "all": "Tous les prix",
+      "low": "Moins de 5 000 FCFA",
+      "medium": "De 5 000 à 15 000 FCFA",
+      "high": "Plus de 15 000 FCFA"
+    },
+    "products": "produits",
+    "weightValue": "{{value}} kg",
+    "results": "{{count}} paniers",
+    "empty": "Aucun panier disponible",
+    "emptyHint": "Revenez plus tard ou retirez un filtre pour voir les paniers proposés.",
+    "view": "Voir le panier",
+    "sheet": "Détail du panier",
+    "rhythmsHint": "Rythmes proposés",
+    "subscribe": "S'abonner à ce panier",
+    "loadError": "Impossible de charger les paniers."
+  },
+  "subscribe": {
+    "eyebrow": "Abonnement",
+    "titleStart": "S'abonner à un",
+    "titleHighlight": "panier",
+    "subtitle": "Choisissez votre rythme, votre créneau et votre adresse. Le contenu du panier est fixé par son créateur.",
+    "basket": "Votre panier",
+    "quantity": "Nombre de paniers par livraison",
+    "contentHint": "Le contenu du panier est choisi par son créateur. Il est figé à 18 h la veille de chaque livraison.",
+    "submit": "Créer mon abonnement",
+    "saved": "Abonnement créé",
+    "loadError": "Impossible de charger ce panier.",
+    "saveError": "Impossible de créer l'abonnement. Vérifiez les champs."
   }
 }

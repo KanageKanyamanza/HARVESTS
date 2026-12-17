@@ -108,5 +108,45 @@
     "noLines": "No products in this basket.",
     "outOfSeason": "Out of season",
     "substitute": "Substitute: {{name}}"
+  },
+  "catalog": {
+    "eyebrow": "Baskets",
+    "titleStart": "Choose your",
+    "titleHighlight": "basket",
+    "subtitle": "A basket of fresh produce prepared by a producer, ready to subscribe to.",
+    "newShort": "Choose a basket",
+    "backToCatalog": "Back to baskets",
+    "allProducers": "All producers",
+    "producer": "Producer",
+    "price": "Basket price",
+    "priceRanges": {
+      "all": "All prices",
+      "low": "Under 5,000 FCFA",
+      "medium": "5,000 to 15,000 FCFA",
+      "high": "Over 15,000 FCFA"
+    },
+    "products": "products",
+    "weightValue": "{{value}} kg",
+    "results": "{{count}} baskets",
+    "empty": "No baskets available",
+    "emptyHint": "Come back later or remove a filter to see the baskets on offer.",
+    "view": "View basket",
+    "sheet": "Basket details",
+    "rhythmsHint": "Available rhythms",
+    "subscribe": "Subscribe to this basket",
+    "loadError": "Could not load the baskets."
+  },
+  "subscribe": {
+    "eyebrow": "Subscription",
+    "titleStart": "Subscribe to a",
+    "titleHighlight": "basket",
+    "subtitle": "Set your rhythm, time slot and address. The basket contents are set by its creator.",
+    "basket": "Your basket",
+    "quantity": "Baskets per delivery",
+    "contentHint": "The basket contents are chosen by its creator and frozen at 6 pm the day before each delivery.",
+    "submit": "Create my subscription",
+    "saved": "Subscription created",
+    "loadError": "Could not load this basket.",
+    "saveError": "Could not create the subscription. Check the fields."
   }
 }

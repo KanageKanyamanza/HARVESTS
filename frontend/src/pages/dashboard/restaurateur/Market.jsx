@@ -1,7 +1,8 @@
-// Jour 97 — marché professionnel : parcourir les produits des fournisseurs,
-// ouvrir la fiche (minimum, prix à l'unité, provenance, saisonnalité) et
-// ajouter le produit à un programme en un geste. L'annuaire des fournisseurs
-// reste celui du jour 95 (`restaurateurService.discoverSuppliers`).
+// Jour 97 — marché professionnel : parcourir les produits des fournisseurs et
+// ouvrir la fiche (minimum, prix à l'unité, provenance, saisonnalité).
+// Jour 100 : l'ajout d'un produit à un programme est retiré ; les produits
+// entrent dans un abonnement via les paniers composés par les producteurs.
+// L'annuaire des fournisseurs reste celui du jour 95.
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -57,7 +58,7 @@ const Market = () => {
 	const { t } = useTranslation(["supply-program", "common"]);
 	const navigate = useNavigate();
 	const programBase = useProgramBase();
-	const { showError, showSuccess } = useNotifications();
+	const { showError } = useNotifications();
 	const [filters, setFilters] = useState(EMPTY_FILTERS);
 	const [searchInput, setSearchInput] = useState("");
 	const [page, setPage] = useState(1);
@@ -67,9 +68,8 @@ const Market = () => {
 	const [totalPages, setTotalPages] = useState(0);
 	const [loading, setLoading] = useState(true);
 	const [locked, setLocked] = useState(false);
-	const [programs, setPrograms] = useState([]);
 	const [suppliers, setSuppliers] = useState([]);
-	// `sheet` = fiche produit ouverte : produit, quantité, programme cible.
+	// `sheet` = fiche produit ouverte (lecture seule).
 	const [sheet, setSheet] = useState(null);
 
 	const language = getCurrentLanguage();
@@ -110,23 +110,6 @@ const Market = () => {
 
 	useEffect(() => {
 		let active = true;
-		supplyProgramService
-			.list()
-			.then((response) => {
-				if (!active) return;
-				const list = response?.data?.data?.programs || [];
-				setPrograms(list.filter((program) => program.status === "active"));
-			})
-			.catch((error) => {
-				if (active && isPlanRequired(error)) setLocked(true);
-			});
-		return () => {
-			active = false;
-		};
-	}, []);
-
-	useEffect(() => {
-		let active = true;
 		// Réutilise l'annuaire existant : aucun nouvel endpoint fournisseur.
 		restaurateurService
 			.discoverSuppliers({ limit: 50 })
@@ -152,56 +135,9 @@ const Market = () => {
 		setFilters((previous) => ({ ...previous, [key]: value }));
 	};
 
-	const openSheet = (product) => {
-		setSheet({
-			product,
-			quantity: Math.max(Number(product.minimumOrderQuantity) || 0, 1),
-			programId: programs[0]?.id || "",
-			adding: false,
-			error: "",
-		});
-	};
-
-	const confirmAdd = async () => {
-		if (!sheet) return;
-		if (!sheet.programId) {
-			setSheet((current) => ({
-				...current,
-				error: t("supply-program:market.chooseProgramFirst"),
-			}));
-			return;
-		}
-		setSheet((current) => ({ ...current, adding: true, error: "" }));
-		try {
-			await supplyProgramService.addLine(sheet.programId, {
-				product: sheet.product.id,
-				quantity: Number(sheet.quantity),
-			});
-			showSuccess(t("supply-program:market.added"));
-			setSheet(null);
-		} catch (error) {
-			if (isPlanRequired(error)) {
-				setSheet(null);
-				return setLocked(true);
-			}
-			// Le serveur renvoie déjà un message traduit (minimum, unité,
-			// doublon, produit indisponible) : le montrer tel quel.
-			const message = error?.response?.data?.message;
-			setSheet((current) =>
-				current
-					? { ...current, adding: false, error: message || t("supply-program:market.addError") }
-					: current
-			);
-		}
-	};
+	const openSheet = (product) => setSheet({ product });
 
 	if (locked) return <ProgramLockedPage />;
-
-	const createProgramLink = sheet
-		? `${programBase}/nouveau?product=${encodeURIComponent(
-				sheet.product.id
-		  )}&quantity=${encodeURIComponent(sheet.quantity)}`
-		: `${programBase}/nouveau`;
 
 	return (
 		<ProgramPage>
@@ -439,7 +375,7 @@ const Market = () => {
 									>
 										<FiPlus className="h-4 w-4" aria-hidden="true" />
 										{product.eligible
-											? t("supply-program:market.viewAndAdd")
+											? t("supply-program:market.viewDetails")
 											: t("supply-program:market.notOrderable")}
 									</button>
 								</div>
@@ -477,7 +413,7 @@ const Market = () => {
 					role="dialog"
 					aria-modal="true"
 					aria-label={productName(sheet.product)}
-					onClick={() => !sheet.adding && setSheet(null)}
+					onClick={() => setSheet(null)}
 				>
 					<div
 						className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-[1.75rem] shadow-2xl p-6 space-y-5"
@@ -499,7 +435,7 @@ const Market = () => {
 							</div>
 							<button
 								type="button"
-								onClick={() => !sheet.adding && setSheet(null)}
+								onClick={() => setSheet(null)}
 								className="p-2 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
 								aria-label={t("supply-program:market.close")}
 							>
@@ -575,86 +511,16 @@ const Market = () => {
 							</div>
 						)}
 
-						<div className="grid gap-4 sm:grid-cols-2">
-							<div>
-								<label className={labelClass} htmlFor="market-quantity">
-									{t("supply-program:market.quantity")}
-								</label>
-								<input
-									id="market-quantity"
-									type="number"
-									min={Math.max(sheet.product.minimumOrderQuantity || 0, 0.1)}
-									step="0.1"
-									className={inputClass}
-									value={sheet.quantity}
-									onChange={(event) =>
-										setSheet((current) => ({
-											...current,
-											quantity: event.target.value,
-										}))
-									}
-								/>
-								<p className="text-[10px] text-gray-500 mt-1">
-									{formatUnit(Number(sheet.quantity) || 0, sheet.product.unit)}
-								</p>
-							</div>
-							<div>
-								<label className={labelClass} htmlFor="market-program">
-									{t("supply-program:market.program")}
-								</label>
-								<select
-									id="market-program"
-									className={inputClass}
-									value={sheet.programId}
-									onChange={(event) =>
-										setSheet((current) => ({
-											...current,
-											programId: event.target.value,
-										}))
-									}
-								>
-									{programs.length === 0 && (
-										<option value="">
-											{t("supply-program:market.noProgram")}
-										</option>
-									)}
-									{programs.map((program) => (
-										<option key={program.id} value={program.id}>
-											{program.name}
-										</option>
-									))}
-								</select>
-							</div>
-						</div>
-
-						{sheet.error && (
-							<p className="text-xs font-bold text-red-600" role="alert">
-								{sheet.error}
-							</p>
-						)}
-
-						{programs.length === 0 ? (
-							<button
-								type="button"
-								onClick={() => navigate(createProgramLink)}
-								className={`${primaryButtonClass} w-full`}
-							>
-								<FiPlus className="h-4 w-4" aria-hidden="true" />
-								{t("supply-program:market.createProgram")}
-							</button>
-						) : (
-							<button
-								type="button"
-								onClick={confirmAdd}
-								disabled={sheet.adding}
-								className={`${primaryButtonClass} w-full`}
-							>
-								<FiPlus className="h-4 w-4" aria-hidden="true" />
-								{sheet.adding
-									? t("supply-program:market.adding")
-									: t("supply-program:market.addToProgram")}
-							</button>
-						)}
+						<p className="text-xs text-gray-700">
+							{t("supply-program:market.basketHint")}
+						</p>
+						<button
+							type="button"
+							onClick={() => navigate(`${programBase}/nouveau`)}
+							className={`${primaryButtonClass} w-full`}
+						>
+							{t("supply-program:market.browseBaskets")}
+						</button>
 						<p className="text-[10px] text-gray-500 text-center">
 							{t("supply-program:market.priceHint")}
 						</p>

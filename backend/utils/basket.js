@@ -46,10 +46,30 @@ function isValidBasketPhoto(value) {
 	return /^https?:\/\/\S+$/i.test(photo) || photo.startsWith("/");
 }
 
+/**
+ * Lignes d'un panier recopiées dans un abonnement ou une occurrence (Jour 100).
+ * Pure et sans Mongo : un sous-document Mongoose est lu via `toObject()` (une
+ * copie `{ ...subdoc }` relirait `_doc`), et chaque quantité est multipliée par
+ * le nombre de paniers commandés pour une livraison.
+ */
+function subscriptionLines(basket, quantity = 1) {
+	const source = typeof basket?.toObject === "function" ? basket.toObject() : basket || {};
+	const count = Number.isFinite(Number(quantity)) && Number(quantity) > 0 ? Number(quantity) : 1;
+	return (Array.isArray(source.lines) ? source.lines : [])
+		.filter(Boolean)
+		.map((line) => ({
+			product: line.product?._id || line.product,
+			quantity: Number(line.quantity) * count,
+			unit: line.unit,
+			referencePrice: Number(line.referencePrice),
+		}));
+}
+
 module.exports = {
 	BASKET_STATUSES,
 	BASKET_CREATOR_KINDS,
 	BASKET_STATUS_TRANSITIONS,
 	BASKET_FIELDS,
 	isValidBasketPhoto,
+	subscriptionLines,
 };
