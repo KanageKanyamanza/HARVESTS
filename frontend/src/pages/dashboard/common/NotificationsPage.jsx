@@ -56,14 +56,14 @@ const NotificationsPage = () => {
 
 			<div className="dashboard-container">
 				{/* Header */}
-				<div className="mb-8 animate-fade-in-down">
+				<div className="mb-6 animate-fade-in-down">
 					<div className="flex items-center gap-2 text-emerald-600 font-black text-[9px] uppercase tracking-widest mb-2">
 						<div className="w-5 h-[2px] bg-emerald-600"></div>
 						<span>{t("notificationCenter.eyebrow")}</span>
 					</div>
 					<div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 						<div>
-							<h1 className="text-3xl font-[1000] text-gray-900 tracking-tighter leading-none mb-2">
+							<h1 className="text-2xl sm:text-3xl font-[1000] text-gray-900 tracking-tighter leading-none mb-2">
 								{t("notificationCenter.titleStart")}{" "}
 								<span className="text-emerald-600">{t("notificationCenter.titleHighlight")}</span>
 							</h1>
@@ -86,7 +86,7 @@ const NotificationsPage = () => {
 							{unreadCount > 0 && (
 								<button
 									onClick={handleMarkAllAsRead}
-									className="group flex items-center px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-black text-[10px] uppercase tracking-widest shadow-md"
+									className="group flex w-full sm:w-auto justify-center items-center px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-black text-[10px] uppercase tracking-widest shadow-md"
 								>
 									<CheckCheck className="h-3.5 w-3.5 mr-2" />
 									<span>{t("notificationCenter.markAllRead")}</span>
@@ -97,7 +97,7 @@ const NotificationsPage = () => {
 				</div>
 
 				{/* Filters & Bulk Actions */}
-				<div className="mb-8 space-y-6">
+				<div className="mb-4 space-y-3">
 					<NotificationFilters
 						filter={filter}
 						setFilter={setFilter}
@@ -114,15 +114,15 @@ const NotificationsPage = () => {
 				</div>
 
 				{/* Liste des notifications */}
-				<div className="bg-white/70 backdrop-blur-xl rounded-2xl p-4 border border-white/60 shadow-sm min-h-[400px]">
+				<div className="bg-white/70 backdrop-blur-xl rounded-2xl p-2 sm:p-4 border border-white/60 shadow-sm">
 					{loading && notifications.length === 0 ? (
 						<CardGridSkeleton count={5} variant="row" className="space-y-3" />
 					) : filteredNotifications.length === 0 ? (
-						<div className="flex flex-col items-center justify-center py-24 text-center">
-							<div className="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6 shadow-sm">
-								<Bell className="h-10 w-10 text-gray-300" />
-							</div>
-							<h3 className="text-2xl font-[1000] text-gray-900 tracking-tight mb-2">
+						<div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+								<div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+									<Bell className="h-7 w-7 text-gray-400" />
+								</div>
+								<h3 className="text-lg font-[1000] text-gray-900 tracking-tight mb-2">
 								{searchTerm || filter !== "all"
 									? t("notificationCenter.noResultTitle")
 									: t("notificationCenter.emptyTitle")}
@@ -187,9 +187,9 @@ const NotificationsPage = () => {
 							</div>
 
 							{/* Vue mobile - Cartes */}
-							<div className="md:hidden space-y-4">
-								<div className="bg-white rounded-2xl p-4 flex items-center justify-between shadow-sm border border-gray-100">
-									<label className="flex items-center space-x-3 cursor-pointer">
+							<div className="md:hidden space-y-2">
+								<div className="flex items-center justify-between px-3 py-2">
+									<label className="flex items-center gap-3 cursor-pointer">
 										<div className="relative flex items-center">
 											<input
 												type="checkbox"
@@ -199,14 +199,17 @@ const NotificationsPage = () => {
 													filteredNotifications.length > 0
 												}
 												onChange={selectAll}
-												className="peer h-5 w-5 cursor-pointer appearance-none rounded-lg border-2 border-gray-200 transition-all checked:border-emerald-500 checked:bg-emerald-500"
+												className="peer h-4 w-4 cursor-pointer appearance-none rounded-md border-2 border-gray-300 bg-white transition-all checked:border-emerald-500 checked:bg-emerald-500"
 											/>
-											<Check className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white opacity-0 peer-checked:opacity-100" />
+											<Check className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 text-white opacity-0 peer-checked:opacity-100" />
 										</div>
-										<span className="text-sm font-bold text-gray-700">
+										<span className="text-xs font-semibold text-gray-700">
 											{t("notificationCenter.selectAll")}
 										</span>
 									</label>
+									<span className="text-xs text-gray-500">
+										{t("notificationCenter.results", { count: total })}
+									</span>
 								</div>
 								{filteredNotifications.map((notification) => (
 									<NotificationCard
@@ -220,15 +223,25 @@ const NotificationsPage = () => {
 								))}
 							</div>
 
-							<div className="mt-8 border-t border-gray-100 pt-6">
-								<NotificationPagination
-									currentPage={currentPage}
-									totalPages={totalPages}
-									total={total}
-									onPageChange={setCurrentPage}
-									isMobile={false}
-								/>
-							</div>
+							{/* Rien sous la liste quand il n'y a qu'une page */}
+							{totalPages > 1 && (
+								<div className="mt-4 border-t border-gray-100 pt-4">
+									<NotificationPagination
+										currentPage={currentPage}
+										totalPages={totalPages}
+										total={total}
+										onPageChange={setCurrentPage}
+										isMobile={false}
+									/>
+									<NotificationPagination
+										currentPage={currentPage}
+										totalPages={totalPages}
+										total={total}
+										onPageChange={setCurrentPage}
+										isMobile
+									/>
+								</div>
+							)}
 						</>
 					)}
 				</div>

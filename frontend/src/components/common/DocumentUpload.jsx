@@ -80,19 +80,21 @@ const DocumentUpload = ({
 
 	return (
 		<div className={`w-full ${className}`}>
-			<label className="block text-sm font-medium text-gray-700 mb-2">
-				{label}
-			</label>
+			{label && (
+				<label className="block text-sm font-medium text-gray-700 mb-2">
+					{label}
+				</label>
+			)}
 
 			{!currentFile ? (
 				<div
 					onClick={() => !disabled && fileInputRef.current?.click()}
 					className={`
-            border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors
+            border-2 border-dashed rounded-xl bg-white px-4 py-3 text-center cursor-pointer transition-colors
             ${
 							disabled
 								? "opacity-50 cursor-not-allowed border-gray-200"
-								: "border-gray-300 hover:border-blue-400 hover:bg-blue-50"
+								: "border-gray-300 hover:border-emerald-400 hover:bg-emerald-50/50"
 						}
           `}
 				>
@@ -101,14 +103,14 @@ const DocumentUpload = ({
 							<FiLoader className="animate-spin mr-2" /> {t("documentUpload.uploading")}
 						</div>
 					) : (
-						<div className="flex flex-col items-center justify-center text-gray-500">
-							<FiUpload className="w-6 h-6 mb-1" />
-							<span className="text-xs">{t("documentUpload.clickToUpload")}</span>
+						<div className="flex items-center justify-center gap-2 text-gray-600">
+							<FiUpload className="w-4 h-4 shrink-0" />
+							<span className="text-xs font-medium">{t("documentUpload.clickToUpload")}</span>
 						</div>
 					)}
 				</div>
 			) : (
-				<div className="relative border rounded-lg p-3 flex items-center bg-gray-50">
+				<div className="relative border border-gray-200 rounded-xl p-2.5 flex items-center bg-white">
 					<div className="mr-3 p-2 bg-white rounded border">
 						{isPdf ? (
 							<FiFileText className="w-6 h-6 text-red-500" />

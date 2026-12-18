@@ -11,9 +11,9 @@ const NotificationFilters = ({
 }) => {
 	const { t } = useTranslation("common");
 	return (
-		<div className="bg-white/50 backdrop-blur-sm rounded-xl p-1.5 border border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-inner">
+		<div className="bg-white/70 rounded-xl p-1.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shadow-inner">
 			{/* Filtres */}
-			<div className="flex bg-gray-100/50 p-1 rounded-lg gap-1 overflow-x-auto no-scrollbar">
+			<div className="flex flex-1 sm:flex-none bg-gray-100/50 p-1 rounded-lg gap-1 overflow-x-auto no-scrollbar">
 				{[
 					{ id: "all", label: t("notificationCenter.filterAll") },
 					{ id: "unread", label: t("notificationCenter.filterUnread"), count: unreadCount },
@@ -23,7 +23,7 @@ const NotificationFilters = ({
 						key={tab.id}
 						onClick={() => setFilter(tab.id)}
 						className={`
-                        relative px-4 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap z-0
+                        relative flex-1 sm:flex-none px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap z-0
                         ${
 													filter === tab.id
 														? "text-emerald-700 shadow-sm"

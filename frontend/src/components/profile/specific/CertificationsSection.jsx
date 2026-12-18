@@ -6,8 +6,6 @@ import {
 	Trash2,
 	Calendar,
 	FileText,
-	ArrowRight,
-	Sparkles,
 	ExternalLink,
 } from "lucide-react";
 import DocumentUpload from "../../common/DocumentUpload";
@@ -55,14 +53,14 @@ const CertificationsSection = ({
 	};
 
 	return (
-		<div className="space-y-10">
-			<div className="flex items-center justify-between">
+		<div className="space-y-4">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1.5">
+					<p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider mb-1">
 						{t("vendorProfile.certificationsSection.kicker")}
 					</p>
-					<h3 className="text-xl font-[1000] text-gray-900 tracking-tight flex items-center gap-3">
-						<Award className="h-6 w-6 text-emerald-600" />
+					<h3 className="text-base md:text-lg font-[1000] text-gray-900 tracking-tight flex items-center gap-2">
+						<Award className="h-5 w-5 text-emerald-600 shrink-0" />
 						{t("vendorProfile.certificationsSection.manageTitle")}
 					</h3>
 				</div>
@@ -70,7 +68,7 @@ const CertificationsSection = ({
 					<button
 						type="button"
 						onClick={handleAdd}
-						className="group inline-flex items-center gap-2 px-2 py-3 bg-gray-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 hover:-translate-y-1 transition-all shadow-lg active:scale-95"
+						className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-gray-900 text-white rounded-xl text-xs font-bold whitespace-nowrap hover:bg-emerald-600 transition-colors active:scale-95"
 					>
 						<Plus className="h-4 w-4" />
 						{t("vendorProfile.certificationsSection.addLabel")}
@@ -87,32 +85,29 @@ const CertificationsSection = ({
 				</div>
 			)}
 
-			<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+			<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
 				{certifications.map((cert, index) => (
 					<div
 						key={index}
-						className="group bg-white rounded-[2.5rem] border border-gray-100 shadow-sm hover:shadow-2xl hover:border-emerald-500/20 transition-all duration-700 relative overflow-hidden"
+						className="bg-gray-50/70 rounded-2xl relative"
 					>
-						{/* Design Element */}
-						<div className="absolute top-0 right-0 p-3 opacity-[0.03] group-hover:scale-110 transition-transform duration-700">
-							<Sparkles className="h-24 w-24" />
-						</div>
+						
 
 						{editing && (
 							<button
 								type="button"
 								onClick={() => handleRemove(index)}
-								className="absolute top-6 right-6 w-10 h-10 bg-gray-50 text-gray-400 rounded-xl flex items-center justify-center hover:bg-rose-50 hover:text-rose-500 transition-all"
+								className="absolute top-3 right-3 w-8 h-8 bg-white text-gray-500 rounded-lg flex items-center justify-center hover:bg-rose-50 hover:text-rose-500 transition-all"
 								title={t("vendorProfile.certificationsSection.remove")}
 							>
 								<Trash2 className="h-4 w-4" />
 							</button>
 						)}
 
-						<div className="p-8 space-y-8 relative z-10">
+						<div className="p-4 md:p-5 space-y-4">
 							{/* Nom du label */}
-							<div className="space-y-2">
-								<label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">
+							<div>
+								<label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5">
 									{t("vendorProfile.certificationsSection.nameLabel")}
 								</label>
 								{editing ?
@@ -136,10 +131,10 @@ const CertificationsSection = ({
 								}
 							</div>
 
-							<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 								{/* Organisme */}
-								<div className="space-y-2">
-									<label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">
+								<div>
+									<label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5">
 										{t("vendorProfile.certificationsSection.issuedByLabel")}
 									</label>
 									{editing ?
@@ -150,7 +145,7 @@ const CertificationsSection = ({
 												handleChange(index, "issuedBy", e.target.value)
 											}
 											placeholder={t("vendorProfile.certificationsSection.issuedByPlaceholder")}
-											className="w-full bg-gray-50/50 px-2 py-2 border-2 border-transparent rounded-2xl text-sm font-bold text-gray-900 focus:bg-white focus:ring-4 focus:ring-emerald-500/5 focus:border-emerald-500 transition-all placeholder-gray-300 shadow-inner"
+											className="w-full bg-white px-4 py-2.5 pr-10 border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all placeholder:font-normal"
 										/>
 									:	<p className="text-sm font-bold text-gray-600 ml-2">
 											{cert.issuedBy}
@@ -159,8 +154,8 @@ const CertificationsSection = ({
 								</div>
 
 								{/* Date validité */}
-								<div className="space-y-2">
-									<label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">
+								<div>
+									<label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5">
 										{t("vendorProfile.certificationsSection.expiryLabel")}
 									</label>
 									{editing ?
@@ -177,9 +172,9 @@ const CertificationsSection = ({
 												onChange={(e) =>
 													handleChange(index, "validUntil", e.target.value)
 												}
-												className="w-full bg-gray-50/50 px-2 py-2 border-2 border-transparent rounded-2xl text-sm font-bold text-gray-900 focus:bg-white focus:ring-4 focus:ring-emerald-500/5 focus:border-emerald-500 transition-all placeholder-gray-300 shadow-inner appearance-none"
+												className="w-full bg-white px-4 py-2.5 pr-10 border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all placeholder:font-normal appearance-none"
 											/>
-											<Calendar className="absolute right-5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-300 pointer-events-none" />
+											<Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-300 pointer-events-none" />
 										</div>
 									:	<div className="flex items-center gap-2 text-sm font-bold text-gray-600 ml-2">
 											<Calendar className="h-4 w-4 text-emerald-500" />
@@ -192,12 +187,12 @@ const CertificationsSection = ({
 							</div>
 
 							{/* Document Preuve */}
-							<div className="pt-6 border-t border-gray-100">
-								<label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 ml-2">
+							<div>
+								<label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5">
 									{t("vendorProfile.certificationsSection.documentLabel")}
 								</label>
 								{editing ?
-									<div className="rounded-2xl overflow-hidden border-2 border-dashed border-gray-100 hover:border-emerald-200 transition-colors">
+									<div>
 										<DocumentUpload
 											currentFile={cert.document}
 											onFileChange={(url) =>

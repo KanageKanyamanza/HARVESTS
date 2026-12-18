@@ -1,14 +1,27 @@
 ﻿import React from "react";
 import { useTranslation } from "react-i18next";
-import {
-	ShieldCheck,
-	FileText,
-	Info,
-	CheckCircle2,
-	Clock,
-	AlertCircle,
-} from "lucide-react";
+import { FileText, CheckCircle2, Clock, AlertCircle } from "lucide-react";
 import DocumentUpload from "../../common/DocumentUpload";
+
+const STATUS = {
+	verified: {
+		className: "bg-emerald-50 text-emerald-700",
+		Icon: CheckCircle2,
+		key: "documentsPage.docVerified",
+	},
+	review: {
+		className: "bg-amber-50 text-amber-700",
+		Icon: Clock,
+		key: "documentsPage.underReview",
+	},
+	missing: {
+		className: "bg-gray-100 text-gray-600",
+		Icon: AlertCircle,
+		key: "documentsPage.toProvide",
+	},
+};
+
+const labelClass = "block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1.5";
 
 const DocumentsSection = ({
 	documents = {},
@@ -30,89 +43,68 @@ const DocumentsSection = ({
 	};
 
 	return (
-		<div className="space-y-10">
-			<div className="grid grid-cols-1 gap-8">
-				{docTypes.map((type) => (
-					<div
-						key={type}
-						className="group bg-gray-50/50 p-2 md:p-4 rounded-[2.5rem] border border-gray-100 hover:bg-white hover:border-emerald-500/20 hover:shadow-xl hover:shadow-emerald-500/5 transition-all duration-500"
-					>
-						<div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-							<div className="flex items-center gap-4">
-								<div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-gray-400 group-hover:text-emerald-600 border border-gray-100 group-hover:border-emerald-100 transition-all shadow-sm">
-									<FileText className="h-6 w-6" />
+		<div className="space-y-3">
+			{docTypes.map((type) => {
+				const doc = documents[type] || {};
+				const status =
+					doc.isVerified ? STATUS.verified
+					: doc.document ? STATUS.review
+					: STATUS.missing;
+				const { Icon } = status;
+				return (
+					<div key={type} className="rounded-2xl bg-gray-50/70 p-4 md:p-5">
+						<div className="flex items-start justify-between gap-3 mb-4">
+							<div className="flex items-center gap-3 min-w-0">
+								<div className="w-9 h-9 shrink-0 bg-white rounded-xl flex items-center justify-center text-emerald-600 shadow-sm">
+									<FileText className="h-4 w-4" />
 								</div>
-								<div>
-									<h4 className="text-lg font-[1000] text-gray-900 tracking-tight">
+								<div className="min-w-0">
+									<h4 className="text-sm md:text-base font-[900] text-gray-900 tracking-tight leading-snug">
 										{t(`documentsPage.docTypes.${type}`, { defaultValue: type })}
 									</h4>
-									<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+									<p className="text-[11px] font-semibold text-gray-500">
 										{t("documentsPage.required")}
 									</p>
 								</div>
 							</div>
-
-							<div className="flex justify-end">
-								{documents[type]?.isVerified ?
-									<div className="inline-flex items-center gap-2 px-4 py-1.5 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-100">
-										<CheckCircle2 className="h-3.5 w-3.5" />
-										{t("documentsPage.docVerified")}
-									</div>
-								: documents[type]?.document ?
-									<div className="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-amber-100">
-										<Clock className="h-3.5 w-3.5" />
-										{t("documentsPage.underReview")}
-									</div>
-								:	<div className="inline-flex items-center gap-2 px-4 py-1.5 bg-gray-100 text-gray-500 rounded-full text-[10px] font-black uppercase tracking-widest border border-gray-200">
-										<AlertCircle className="h-3.5 w-3.5" />
-										{t("documentsPage.toProvide")}
-									</div>
-								}
-							</div>
+							<span
+								className={`inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${status.className}`}
+							>
+								<Icon className="h-3.5 w-3.5" />
+								{t(status.key)}
+							</span>
 						</div>
 
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-							{/* Number Input */}
-							<div className="space-y-2">
-								<label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">
+						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+							<div>
+								<label htmlFor={`doc-number-${type}`} className={labelClass}>
 									{t("documentsPage.number")}
 								</label>
-								<div className="relative group/input">
-									<input
-										type="text"
-										className="w-full bg-white px-2 py-2 border-2 border-gray-50 rounded-2xl text-gray-900 font-bold focus:outline-none focus:ring-4 focus:ring-emerald-500/5 focus:border-emerald-500 transition-all placeholder-gray-200"
-										placeholder={t("documentsPage.numberPlaceholder")}
-										value={documents[type]?.number || ""}
-										onChange={(e) =>
-											handleDocChange(type, "number", e.target.value)
-										}
-									/>
-									<div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-200 group-focus-within/input:text-emerald-500 transition-colors">
-										<Info className="h-4 w-4" />
-									</div>
-								</div>
+								<input
+									id={`doc-number-${type}`}
+									type="text"
+									className="w-full bg-white px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-900 font-semibold focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all placeholder:font-normal"
+									placeholder={t(`documentsPage.numberPlaceholders.${type}`, {
+										defaultValue: t("documentsPage.numberPlaceholder"),
+									})}
+									value={doc.number || ""}
+									onChange={(e) => handleDocChange(type, "number", e.target.value)}
+								/>
 							</div>
 
-							{/* File Upload */}
-							<div className="space-y-2">
-								<label className="block text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2">
-									{t("documentsPage.scan")}
-								</label>
-								<div className="rounded-2xl overflow-hidden border-2 border-dashed border-gray-100 hover:border-emerald-200 transition-colors">
-									<DocumentUpload
-										currentFile={documents[type]?.document}
-										onFileChange={(url) =>
-											handleDocChange(type, "document", url)
-										}
-										onFileRemove={() => handleDocChange(type, "document", "")}
-										label={null}
-									/>
-								</div>
+							<div>
+								<span className={labelClass}>{t("documentsPage.scan")}</span>
+								<DocumentUpload
+									currentFile={doc.document}
+									onFileChange={(url) => handleDocChange(type, "document", url)}
+									onFileRemove={() => handleDocChange(type, "document", "")}
+									label={null}
+								/>
 							</div>
 						</div>
 					</div>
-				))}
-			</div>
+				);
+			})}
 		</div>
 	);
 };

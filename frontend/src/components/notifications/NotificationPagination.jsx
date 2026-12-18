@@ -13,8 +13,8 @@ const NotificationPagination = ({
 
 	if (isMobile) {
 		return (
-			<div className="md:hidden bg-white/50 border border-gray-100/50 backdrop-blur-sm rounded-2xl p-4 mt-4 shadow-sm">
-				<div className="flex flex-col space-y-4">
+			<div className="md:hidden">
+				<div className="flex flex-col space-y-3">
 					<div className="text-center text-xs font-bold text-gray-500 uppercase tracking-wide">
 						{t("notificationCenter.pageInfo", { page: currentPage, pages: totalPages })} •{" "}
 						{t("notificationCenter.results", { count: total })}
@@ -23,7 +23,7 @@ const NotificationPagination = ({
 						<button
 							onClick={() => onPageChange(Math.max(currentPage - 1, 1))}
 							disabled={currentPage === 1}
-							className="flex-1 px-4 py-3 border border-gray-200 rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 bg-white shadow-sm transition-all"
+							className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 bg-white shadow-sm transition-all"
 						>
 							{t("notificationCenter.previous")}
 						</button>
@@ -32,7 +32,7 @@ const NotificationPagination = ({
 								onPageChange(Math.min(currentPage + 1, totalPages))
 							}
 							disabled={currentPage === totalPages}
-							className="flex-1 px-4 py-3 border border-gray-200 rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 bg-white shadow-sm transition-all"
+							className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 bg-white shadow-sm transition-all"
 						>
 							{t("notificationCenter.next")}
 						</button>

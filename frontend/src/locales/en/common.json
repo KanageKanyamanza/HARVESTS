@@ -553,8 +553,13 @@
 		"underReview": "Under review",
 		"toProvide": "To provide",
 		"number": "Number / reference",
-		"numberPlaceholder": "e.g. RC-SN-DKR-2024-B-…",
-		"scan": "Document scan (PDF / image)"
+		"numberPlaceholder": "Number shown on the document",
+		"scan": "Document scan (PDF / image)",
+		"numberPlaceholders": {
+			"businessLicense": "e.g. SN.DKR.2024.B.12345",
+			"taxId": "e.g. 012345678",
+			"nationalId": "e.g. 1 234 1990 01234"
+		}
 	},
 	"documentUpload": {
 		"unsupported": "Unsupported format. Use PDF, JPEG or PNG.",
