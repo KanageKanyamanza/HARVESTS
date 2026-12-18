@@ -18,6 +18,7 @@ import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
+	BasketPhoto,
 	ProgramHeader,
 	ProgramLockedPage,
 	ProgramPage,
@@ -264,6 +265,12 @@ const ProgramDetail = () => {
 										key={String(line.product?._id || line.product)}
 										className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 border border-gray-100 px-4 py-3"
 									>
+										<BasketPhoto
+											src={line.image}
+											alt={toPlainText(line.name, "")}
+											className="w-10 h-10 rounded-xl shrink-0"
+											iconClassName="h-4 w-4"
+										/>
 										<span className="flex-1 min-w-0 text-sm font-semibold text-gray-900 truncate">
 											{toPlainText(line.name, "") || String(line.product?._id || line.product)}
 										</span>
@@ -301,8 +308,13 @@ const ProgramDetail = () => {
 						<div className={cardClass}>
 							<h2 className={sectionTitleClass}>{t("basket:subscribe.basket")}</h2>
 							<div className="flex items-start gap-3 mt-3">
-								<FiPackage className="h-5 w-5 text-orange-500 shrink-0" aria-hidden="true" />
-								<div>
+								<BasketPhoto
+									src={detail.basket.photo}
+									alt={toPlainText(detail.basket.name, "")}
+									className="w-20 h-20 rounded-2xl shrink-0"
+									iconClassName="h-6 w-6"
+								/>
+								<div className="min-w-0">
 									<p className="text-sm font-[900] text-gray-900">
 										{toPlainText(detail.basket.name, "")}
 									</p>
@@ -314,6 +326,26 @@ const ProgramDetail = () => {
 									</p>
 								</div>
 							</div>
+							{(detail.basket.lines || []).length > 0 && (
+								<ul className="mt-4 space-y-2">
+									{detail.basket.lines.map((line) => (
+										<li key={String(line.product)} className="flex items-center gap-2.5">
+											<BasketPhoto
+												src={line.image}
+												alt={toPlainText(line.name, "")}
+												className="w-9 h-9 rounded-lg shrink-0"
+												iconClassName="h-3.5 w-3.5"
+											/>
+											<span className="flex-1 min-w-0 text-xs font-semibold text-gray-900 truncate">
+												{toPlainText(line.name, "") || String(line.product)}
+											</span>
+											<span className="text-xs text-gray-500 whitespace-nowrap">
+												{line.quantity} {line.unit}
+											</span>
+										</li>
+									))}
+								</ul>
+							)}
 						</div>
 					)}
 					<div className={cardClass}>

@@ -7,11 +7,14 @@ import ProfileCompletionModal from "../dashboard/ProfileCompletionModal";
 import EmailVerificationBanner from "../dashboard/EmailVerificationBanner";
 import PushNotificationBanner from "../dashboard/PushNotificationBanner";
 import pushService from "../../services/pushService";
+import useAutoStickyColumns from "../../hooks/useAutoStickyColumns";
 
 const ModularDashboardLayout = ({ children, navigationItems, user }) => {
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const location = useLocation();
 	const contentRef = useRef(null);
+	// Pages en deux colonnes : la plus courte reste collée au défilement
+	useAutoStickyColumns(contentRef);
 	// Charger l'état collapsed depuis localStorage
 	const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
 		const saved = localStorage.getItem("harvests_sidebar_collapsed");

@@ -93,6 +93,7 @@ function programSummary(program, lines = [], occurrences = [], now = new Date(),
 			? {
 					basket: basket._id,
 					basketName: basket.name,
+					basketPhoto: basket.photo || null,
 					basketVersion: basket.version || 1,
 					basketQuantity: quantity,
 			  }

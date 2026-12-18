@@ -40,7 +40,6 @@ const SalesChart = ({ data, type = "line", color = "green" }) => {
 	if (!data || data.length === 0) {
 		return (
 			<div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.02)] border border-white/60 h-full flex flex-col relative overflow-hidden group">
-				<div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 via-indigo-400 to-blue-500"></div>
 				<div className="p-4 border-b border-gray-100 flex items-center justify-between relative z-10">
 					<div className="flex items-center justify-center h-64 bg-harvests-light rounded-lg w-full">
 						<p className="text-gray-500">{t("dashboardWidgets.noData")}</p>

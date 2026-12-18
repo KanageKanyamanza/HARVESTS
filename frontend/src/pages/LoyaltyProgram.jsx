@@ -158,7 +158,6 @@ const LoyaltyProgram = () => {
                 key={index}
                 className="group bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm hover:shadow-xl hover:border-emerald-300 transition-all duration-300 hover:-translate-y-1 relative overflow-hidden"
               >
-                <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${tier.color}`}></div>
 
                 <div className="text-center mb-5 mt-3">
                   <div className="flex justify-center mb-2">{tier.icon}</div>

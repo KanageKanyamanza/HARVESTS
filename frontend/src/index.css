@@ -45,7 +45,10 @@
 	/* Pages du tableau de bord : mêmes marges et pleine largeur partout
 	   (référence : la page d'accueil du tableau de bord) */
 	.dashboard-page {
-		@apply min-h-screen pb-20 relative overflow-hidden;
+		/* overflow: clip (et non hidden) : coupe les décors qui dépassent sans
+		   créer de zone de défilement, ce qui garde position: sticky actif */
+		@apply min-h-screen pb-20 relative;
+		overflow: clip;
 	}
 
 	.dashboard-container {

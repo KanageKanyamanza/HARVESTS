@@ -104,7 +104,7 @@ async function loadBasket({ basketId, models, publishedOnly = false }) {
 }
 
 /** Vue compacte du panier abonné, sans prix de ligne inventé. */
-function basketView(basket, quantity, names = new Map()) {
+function basketView(basket, quantity, names = new Map(), images = new Map()) {
 	if (!basket) return null;
 	const data = typeof basket.toObject === "function" ? basket.toObject() : basket;
 	return {
@@ -119,6 +119,7 @@ function basketView(basket, quantity, names = new Map()) {
 		lines: subscriptionLines(data, 1).map((line) => ({
 			...line,
 			name: names.get(String(line.product)) || null,
+			image: images.get(String(line.product)) || null,
 		})),
 	};
 }
@@ -143,14 +144,26 @@ const effectiveLines = (occurrence, programLines) => {
 	return merged.length > 0 ? merged : own;
 };
 
-/** Noms des produits, pour l'affichage (best effort, sans bloquer). */
-async function productNames(models, ids) {
-	if (!models.Product?.find || ids.length === 0) return new Map();
+/** Photo principale d'un produit (chaîne ou objet Cloudinary), ou null. */
+function productImage(product) {
+	const images = Array.isArray(product?.images) ? product.images : [];
+	const image = images.find((img) => img?.isPrimary) || images[0];
+	if (!image) return null;
+	return typeof image === "string" ? image : image.url || image.secure_url || null;
+}
+
+/** Noms et photos des produits, pour l'affichage (best effort, sans bloquer). */
+async function productInfo(models, ids) {
+	const empty = { names: new Map(), images: new Map() };
+	if (!models.Product?.find || ids.length === 0) return empty;
 	try {
-		const products = await models.Product.find({ _id: { $in: ids } }, "name");
-		return new Map((products || []).map((product) => [String(product._id), product.name]));
+		const products = (await models.Product.find({ _id: { $in: ids } }, "name images")) || [];
+		return {
+			names: new Map(products.map((product) => [String(product._id), product.name])),
+			images: new Map(products.map((product) => [String(product._id), productImage(product)])),
+		};
 	} catch {
-		return new Map();
+		return empty;
 	}
 }
 
@@ -360,14 +373,18 @@ async function getProgram({
 		? await loadBasket({ basketId: program.basket, models })
 		: null;
 	const basketLines = subscriptionLines(basket, 1);
-	const names = await productNames(
+	const { names, images } = await productInfo(
 		models,
 		[
 			...(lines || []).map((line) => line?.product?._id || line?.product),
 			...basketLines.map((line) => line.product),
 		].filter(Boolean)
 	);
-	const withName = (line) => ({ ...line, name: names.get(String(line.product)) || null });
+	const withName = (line) => ({
+		...line,
+		name: names.get(String(line.product)) || null,
+		image: images.get(String(line.product)) || null,
+	});
 	const upcoming = open.map((occurrence) => {
 		const source = typeof occurrence?.toObject === "function" ? occurrence.toObject() : occurrence;
 		return {
@@ -378,7 +395,7 @@ async function getProgram({
 	return {
 		...programSummary(program, lines, open, now, summaryContext(basket, program?.basketQuantity)),
 		program,
-		basket: basketView(basket, program?.basketQuantity, names),
+		basket: basketView(basket, program?.basketQuantity, names, images),
 		lines: (lines || []).map((line) => withName(plainLine(line))),
 		upcoming,
 	};

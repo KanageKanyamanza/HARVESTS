@@ -232,7 +232,7 @@ const ProgramCreate = () => {
 					</p>
 				</div>
 			) : (
-				<div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 animate-fade-in-up delay-100">
+				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 animate-fade-in-up delay-100">
 					{baskets.map((basket) => {
 						const lines = basket.lines || [];
 						const preview = lines.slice(0, 3);
@@ -246,13 +246,13 @@ const ProgramCreate = () => {
 								<BasketPhoto
 									src={basketPhoto(basket)}
 									alt={basketName(basket)}
-									className="aspect-[4/3]"
-									iconClassName="h-12 w-12"
+									className="h-36"
+									iconClassName="h-9 w-9"
 								/>
-								<div className="p-5 flex-1 flex flex-col gap-3">
+								<div className="p-4 flex-1 flex flex-col gap-2.5">
 									<SellerLine name={seller} />
 									<div>
-										<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
+										<h2 className="text-base font-[900] text-gray-900 tracking-tight leading-tight">
 											{basketName(basket)}
 										</h2>
 										{basket.description && (
@@ -278,7 +278,7 @@ const ProgramCreate = () => {
 									)}
 									<div className="mt-auto pt-2 flex items-end justify-between gap-3">
 										<div>
-											<p className="text-xl font-[1000] text-gray-900 tracking-tight leading-none">
+											<p className="text-lg font-[1000] text-gray-900 tracking-tight leading-none">
 												{formatPriceForLanguage(basket.price, "FCFA", language)}
 											</p>
 											<p className="text-[11px] text-gray-500 mt-1">

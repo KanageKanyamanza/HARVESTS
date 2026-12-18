@@ -9,6 +9,7 @@ import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
+	BasketPhoto,
 	ProgramHeader,
 	ProgramLocked,
 	ProgramPage,
@@ -65,9 +66,17 @@ const ProgramsList = () => {
 			className={`group text-left bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-6 hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300 ${muted ? "opacity-70" : ""}`}
 		>
 			<div className="flex items-start justify-between gap-3">
-				<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
-					{toPlainText(program.name, "")}
-				</h2>
+				<div className="flex items-center gap-3 min-w-0">
+					<BasketPhoto
+						src={program.basketPhoto}
+						alt={toPlainText(program.basketName || program.name, "")}
+						className="w-14 h-14 rounded-2xl shrink-0"
+						iconClassName="h-5 w-5"
+					/>
+					<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight min-w-0">
+						{toPlainText(program.name, "")}
+					</h2>
+				</div>
 				<span
 					className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
 						STATUS_BADGE[program.status] || STATUS_BADGE.cancelled
@@ -77,7 +86,7 @@ const ProgramsList = () => {
 				</span>
 			</div>
 			<p className="text-xs text-gray-500 font-medium mt-1">
-				{program.basketName || t("supply-program:title")} ·{" "}
+				{toPlainText(program.basketName, "") || t("supply-program:title")} ·{" "}
 				{t(`supply-program:rhythm.${program.rhythm}`)}
 			</p>
 			<div className="mt-5 grid grid-cols-2 gap-3">
