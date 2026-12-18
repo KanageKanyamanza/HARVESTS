@@ -49,15 +49,15 @@ export const DeliveryAddressCard = ({ order, user }) => {
 	const showUserInfo = isProducerView || isAdmin;
 
 	return (
-		<div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] p-4 md:p-10 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)]">
-			<h3 className="text-xl font-[1000] text-gray-900 mb-8 uppercase tracking-tight">
+		<div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-5 md:p-6 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)]">
+			<h3 className="text-lg font-[1000] text-gray-900 mb-5 uppercase tracking-tight">
 				{showUserInfo ? t("orderDetail.customerInfo") : t("orderDetail.deliveryAddress")}
 			</h3>
 
 			<div className="space-y-6">
 				{showUserInfo && (
-					<div className="flex items-center gap-6 p-3 bg-gray-50/50 rounded-3xl border border-gray-100/50">
-						<div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-1 flex-shrink-0">
+					<div className="flex items-center gap-3 p-3 bg-gray-50/50 rounded-3xl border border-gray-100/50">
+						<div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-white p-1 flex-shrink-0">
 							{order.buyer?.avatar ? (
 								<CloudinaryImage
 									src={order.buyer.avatar}
@@ -65,20 +65,20 @@ export const DeliveryAddressCard = ({ order, user }) => {
 								/>
 							) : (
 								<div className="w-full h-full bg-gray-50 flex items-center justify-center rounded-xl">
-									<User className="h-10 w-10 text-gray-300" />
+									<User className="h-7 w-7 text-gray-300" />
 								</div>
 							)}
 						</div>
-						<div className="min-w-0">
-							<p className="text-lg font-[1000] text-gray-900 tracking-tight leading-none mb-1 truncate">
+						<div className="min-w-0 flex-1">
+							<p className="text-base font-[1000] text-gray-900 tracking-tight leading-none mb-1 truncate">
 								{order.buyer?.firstName} {order.buyer?.lastName}
 							</p>
 							<p className="text-[10px] font-black text-gray-400 uppercase tracking-widest truncate">
 								{t("orderDetail.harvestsCustomer")}
 							</p>
-							<div className="flex items-center gap-2 mt-3 text-xs font-bold text-gray-500 bg-white/50 w-fit px-3 py-1 rounded-full border border-gray-100">
-								<Mail className="h-3 w-3" />
-								{order.buyer?.email}
+							<div className="flex items-center gap-2 mt-2 text-xs font-bold text-gray-500 bg-white/50 max-w-full px-3 py-1 rounded-full border border-gray-100" title={order.buyer?.email}>
+								<Mail className="h-3 w-3 shrink-0" />
+								<span className="truncate">{order.buyer?.email}</span>
 							</div>
 						</div>
 					</div>
@@ -177,8 +177,8 @@ export const OrderSummaryCard = ({
 	const { formatAmount } = useOrderCurrency(order);
 
 	return (
-		<div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] p-8 md:p-10 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)]">
-			<h3 className="text-xl font-[1000] text-gray-900 mb-8 uppercase tracking-tight">
+		<div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-5 md:p-6 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)]">
+			<h3 className="text-lg font-[1000] text-gray-900 mb-5 uppercase tracking-tight">
 				{t("orderDetail.financialSummary")}
 			</h3>
 			<div className="space-y-6">
@@ -222,7 +222,7 @@ export const OrderSummaryCard = ({
 							{t("orderDetail.total")}
 						</span>
 						<div className="text-right">
-							<span className="text-3xl font-[1000] text-green-600 tracking-tighter block mb-1">
+							<span className="text-2xl font-[1000] text-green-600 tracking-tighter block mb-1">
 								{formatAmount(
 									isSellerView
 										? order.segment?.total ??
@@ -248,13 +248,13 @@ export const OrderSummaryCard = ({
 export const DeliveryInfoCard = ({ order }) => {
 	const { t } = useTranslation("common");
 	return (
-	<div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] p-8 md:p-10 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)]">
-		<h3 className="text-xl font-[1000] text-gray-900 mb-8 uppercase tracking-tight">
+	<div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-5 md:p-6 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)]">
+		<h3 className="text-lg font-[1000] text-gray-900 mb-5 uppercase tracking-tight">
 			{t("orderDetail.deliveryMethodTitle")}
 		</h3>
 		<div className="space-y-8">
-			<div className="flex items-center gap-6">
-				<div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center text-gray-400 border border-gray-100 shadow-sm transition-transform hover:rotate-12 transition-all">
+			<div className="flex items-center gap-4">
+				<div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center text-gray-400 border border-gray-100 shadow-sm transition-transform hover:rotate-12 transition-all">
 					<Truck className="h-8 w-8" />
 				</div>
 				<div>
@@ -269,7 +269,7 @@ export const DeliveryInfoCard = ({ order }) => {
 				</div>
 			</div>
 
-			<div className="p-6 bg-gray-50/50 rounded-3xl border border-gray-100/50 space-y-4">
+			<div className="p-4 bg-gray-50/50 rounded-3xl border border-gray-100/50 space-y-4">
 				<div className="flex justify-between items-center">
 					<span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
 						{t("orderDetail.currentStatus")}
@@ -303,8 +303,8 @@ export const TransporterCard = ({ order }) => {
 	if (!order.delivery?.transporter) return null;
 
 	return (
-		<div className="bg-white/70 backdrop-blur-xl rounded-[2.5rem] p-8 md:p-10 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)] mt-10">
-			<h3 className="text-xl font-[1000] text-gray-900 mb-8 uppercase tracking-tight flex items-center gap-4">
+		<div className="bg-white/70 backdrop-blur-xl rounded-[2rem] p-5 md:p-6 border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.02)] mt-10">
+			<h3 className="text-lg font-[1000] text-gray-900 mb-5 uppercase tracking-tight flex items-center gap-4">
 				<div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100">
 					<Truck className="h-5 w-5" />
 				</div>
