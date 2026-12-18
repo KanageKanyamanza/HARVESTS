@@ -287,7 +287,8 @@ const OrderDetail = () => {
 
 
 	return (
-		<div className="dashboard-page bg-harvests-light/10">
+		// overflow visible : .dashboard-page est en overflow-hidden, ce qui désactive sticky
+		<div className="dashboard-page bg-harvests-light/10" style={{ overflow: "visible", overflowX: "clip" }}>
 			{/* High-end Background Decoration */}
 			<div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden ">
 				<div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-emerald-100/40 rounded-full blur-[140px]"></div>
@@ -432,7 +433,7 @@ const OrderDetail = () => {
 				{/* Two-Column Grid */}
 				<div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
 					{/* Left Column: Items & Delivery details */}
-					<div className="lg:col-span-8 space-y-10 animate-fade-in delay-200">
+					<div className="lg:col-span-8 space-y-10 animate-fade-in delay-200 lg:sticky lg:top-6 lg:self-start">
 						<OrderItemsList
 							order={order}
 							isSellerView={isSellerView}

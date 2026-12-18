@@ -64,7 +64,7 @@ export const transformerRoutes = [
 	{
 		path: "/transformer/programmes",
 		element: <ProgramsList />,
-		title: "Mes programmes",
+		title: "Mes abonnements",
 	},
 	{
 		path: "/transformer/programmes/nouveau",
@@ -79,7 +79,7 @@ export const transformerRoutes = [
 	{
 		path: "/transformer/programmes/:id",
 		element: <ProgramDetail />,
-		title: "Programme",
+		title: "Abonnement",
 	},
 	{
 		path: "/transformer/messages",

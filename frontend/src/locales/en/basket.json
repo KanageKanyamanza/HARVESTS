@@ -106,7 +106,9 @@
     "loadError": "Could not load the basket.",
     "catalogueError": "Could not load the products.",
     "alreadyAdded": "This product is already in the basket.",
-    "unitNotAllowed": "Unit not accepted in baskets (kg, bunch, crate or piece only). Change the product’s sale unit."
+    "unitNotAllowed": "Unit not accepted in baskets (kg, bunch, crate or piece only). Change the product’s sale unit.",
+    "summary": "Summary",
+    "productsLabel": "Products"
   },
   "detail": {
     "title": "Basket details",
@@ -161,5 +163,6 @@
     "loadError": "Could not load this basket.",
     "saveError": "Could not create the subscription. Check the fields."
   },
-  "confirmDelete": "Permanently delete this basket? This cannot be undone."
+  "confirmDelete": "Permanently delete this basket? This cannot be undone.",
+  "moreActions": "More actions"
 }

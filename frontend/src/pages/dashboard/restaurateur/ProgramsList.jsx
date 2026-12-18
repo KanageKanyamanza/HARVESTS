@@ -54,6 +54,62 @@ const ProgramsList = () => {
 	}, [showError, t]);
 
 	const language = getCurrentLanguage();
+	const activePrograms = programs.filter((program) => program.status !== "cancelled");
+	const endedPrograms = programs.filter((program) => program.status === "cancelled");
+
+	const renderCard = (program, muted = false) => (
+		<button
+			key={program.id}
+			type="button"
+			onClick={() => navigate(`${programBase}/${program.id}`)}
+			className={`group text-left bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-6 hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300 ${muted ? "opacity-70" : ""}`}
+		>
+			<div className="flex items-start justify-between gap-3">
+				<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
+					{toPlainText(program.name, "")}
+				</h2>
+				<span
+					className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+						STATUS_BADGE[program.status] || STATUS_BADGE.cancelled
+					}`}
+				>
+					{t(`supply-program:status.${program.status}`)}
+				</span>
+			</div>
+			<p className="text-xs text-gray-500 font-medium mt-1">
+				{program.basketName || t("supply-program:title")} ·{" "}
+				{t(`supply-program:rhythm.${program.rhythm}`)}
+			</p>
+			<div className="mt-5 grid grid-cols-2 gap-3">
+				<div className="rounded-2xl bg-orange-50/60 border border-orange-100/60 p-3">
+					<p className="text-xs font-semibold text-gray-500">
+						{t("supply-program:list.perDelivery")}
+					</p>
+					<p className="text-base font-[900] text-gray-900 mt-1">
+						{formatPriceForLanguage(program.indicativeTotal, "FCFA", language)}
+					</p>
+				</div>
+				<div className="rounded-2xl bg-gray-50/80 border border-gray-100 p-3">
+					<p className="text-xs font-semibold text-gray-500">
+						{t("supply-program:list.nextDate")}
+					</p>
+					<p className="text-base font-[900] text-gray-900 mt-1 flex items-center gap-1.5">
+						<FiCalendar className="h-4 w-4 text-orange-500" aria-hidden="true" />
+						{program.nextDate
+							? new Date(program.nextDate).toLocaleDateString(
+									language === "en" ? "en-GB" : "fr-FR",
+									{ day: "numeric", month: "short", timeZone: "UTC" }
+							  )
+							: t("supply-program:list.noDate")}
+					</p>
+				</div>
+			</div>
+			<span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-orange-600">
+				{t("supply-program:list.open")}
+				<FiArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+			</span>
+		</button>
+	);
 
 	return (
 		<ProgramPage>
@@ -94,60 +150,22 @@ const ProgramsList = () => {
 					</button>
 				</div>
 			) : (
-				<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 animate-fade-in-up delay-100">
-					{programs.map((program) => (
-						<button
-							key={program.id}
-							type="button"
-							onClick={() => navigate(`${programBase}/${program.id}`)}
-							className="group text-left bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-6 hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300"
-						>
-							<div className="flex items-start justify-between gap-3">
-								<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
-									{toPlainText(program.name, "")}
-								</h2>
-								<span
-									className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
-										STATUS_BADGE[program.status] || STATUS_BADGE.cancelled
-									}`}
-								>
-									{t(`supply-program:status.${program.status}`)}
-								</span>
+				<div className="space-y-8 animate-fade-in-up delay-100">
+					{activePrograms.length > 0 && (
+						<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+							{activePrograms.map((program) => renderCard(program))}
+						</div>
+					)}
+					{endedPrograms.length > 0 && (
+						<div className="space-y-4">
+							<h2 className="text-xs font-semibold text-gray-500 uppercase tracking-widest">
+								{t("supply-program:list.ended")}
+							</h2>
+							<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+								{endedPrograms.map((program) => renderCard(program, true))}
 							</div>
-							<p className="text-xs text-gray-500 font-medium mt-1">
-								{program.basketName || t("supply-program:title")} ·{" "}
-								{t(`supply-program:rhythm.${program.rhythm}`)}
-							</p>
-							<div className="mt-5 grid grid-cols-2 gap-3">
-								<div className="rounded-2xl bg-orange-50/60 border border-orange-100/60 p-3">
-									<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-										{t("supply-program:list.perDelivery")}
-									</p>
-									<p className="text-base font-[900] text-gray-900 mt-1">
-										{formatPriceForLanguage(program.indicativeTotal, "FCFA", language)}
-									</p>
-								</div>
-								<div className="rounded-2xl bg-gray-50/80 border border-gray-100 p-3">
-									<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-										{t("supply-program:list.nextDate")}
-									</p>
-									<p className="text-base font-[900] text-gray-900 mt-1 flex items-center gap-1.5">
-										<FiCalendar className="h-4 w-4 text-orange-500" aria-hidden="true" />
-										{program.nextDate
-											? new Date(program.nextDate).toLocaleDateString(
-													language === "en" ? "en-GB" : "fr-FR",
-													{ day: "numeric", month: "short", timeZone: "UTC" }
-											  )
-											: t("supply-program:list.noDate")}
-									</p>
-								</div>
-							</div>
-							<span className="mt-5 inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-orange-600">
-								{t("supply-program:list.open")}
-								<FiArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
-							</span>
-						</button>
-					))}
+						</div>
+					)}
 				</div>
 			)}
 		</ProgramPage>

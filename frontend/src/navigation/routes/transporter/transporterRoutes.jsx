@@ -61,7 +61,7 @@ export const transporterRoutes = [
 	{
 		path: "/transporter/programmes",
 		element: <ProgramsList />,
-		title: "Mes programmes",
+		title: "Mes abonnements",
 	},
 	{
 		path: "/transporter/programmes/nouveau",
@@ -76,7 +76,7 @@ export const transporterRoutes = [
 	{
 		path: "/transporter/programmes/:id",
 		element: <ProgramDetail />,
-		title: "Programme",
+		title: "Abonnement",
 	},
 	{
 		path: "/transporter/messages",

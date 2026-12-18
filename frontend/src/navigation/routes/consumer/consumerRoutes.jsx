@@ -64,7 +64,7 @@ export const consumerRoutes = [
 	{
 		path: "/consumer/programmes",
 		element: <ProgramsList />,
-		title: "Mes programmes",
+		title: "Mes abonnements",
 	},
 	{
 		path: "/consumer/programmes/nouveau",
@@ -79,7 +79,7 @@ export const consumerRoutes = [
 	{
 		path: "/consumer/programmes/:id",
 		element: <ProgramDetail />,
-		title: "Programme",
+		title: "Abonnement",
 	},
 	{
 		path: "/consumer/cart",

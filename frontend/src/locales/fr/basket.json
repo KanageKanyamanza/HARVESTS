@@ -106,7 +106,9 @@
     "loadError": "Impossible de charger le panier.",
     "catalogueError": "Impossible de charger les produits.",
     "alreadyAdded": "Ce produit est déjà dans le panier.",
-    "unitNotAllowed": "Unité non acceptée en panier (kg, botte, cagette ou pièce uniquement). Modifiez l’unité de vente du produit."
+    "unitNotAllowed": "Unité non acceptée en panier (kg, botte, cagette ou pièce uniquement). Modifiez l’unité de vente du produit.",
+    "summary": "Récapitulatif",
+    "productsLabel": "Produits"
   },
   "detail": {
     "title": "Détail du panier",
@@ -161,5 +163,6 @@
     "loadError": "Impossible de charger ce panier.",
     "saveError": "Impossible de créer l'abonnement. Vérifiez les champs."
   },
-  "confirmDelete": "Supprimer définitivement ce panier ? Cette action est irréversible."
+  "confirmDelete": "Supprimer définitivement ce panier ? Cette action est irréversible.",
+  "moreActions": "Plus d'actions"
 }

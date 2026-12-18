@@ -10,7 +10,6 @@ import {
 	FiPause,
 	FiPlay,
 	FiSkipForward,
-	FiXCircle,
 } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { supplyProgramService } from "../../../services";
@@ -211,17 +210,6 @@ const ProgramDetail = () => {
 									: t("supply-program:detail.resume")}
 							</button>
 						)}
-						{!isCancelled && (
-							<button
-								type="button"
-								onClick={unsubscribe}
-								disabled={saving}
-								className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[11px] font-black uppercase tracking-wider text-red-600 hover:bg-red-50 disabled:opacity-40 transition-colors"
-							>
-								<FiXCircle aria-hidden="true" />
-								{t("supply-program:detail.unsubscribe")}
-							</button>
-						)}
 					</>
 				}
 			/>
@@ -241,24 +229,28 @@ const ProgramDetail = () => {
 								<FiCalendar className="text-orange-500" aria-hidden="true" />
 								{t("supply-program:detail.nextDelivery")}
 							</h2>
-							{next && (
-								<p className="text-sm font-bold text-gray-900 mt-1 first-letter:uppercase">
+							{next && !isCancelled && (
+								<p className="text-sm font-semibold text-gray-900 mt-1 first-letter:uppercase">
 									{formatDate(next.date)}
 								</p>
 							)}
 						</div>
-						{next && (
+						{next && !isCancelled && (
 							<span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border bg-orange-50 text-orange-700 border-orange-100">
 								{t(`supply-program:occurrenceStatus.${next.status}`)}
 							</span>
 						)}
 					</div>
 
-					{next ? (
+					{isCancelled ? (
+						<div className="rounded-2xl bg-gray-50/70 border border-gray-100 p-6 text-center">
+							<p className="text-sm font-semibold text-gray-700">{t("supply-program:detail.cancelledMessage")}</p>
+						</div>
+					) : next ? (
 						<>
 							{!state.allowed && (
 								<div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4">
-									<p className="text-xs font-black text-amber-900 uppercase tracking-wider">
+									<p className="text-sm font-bold text-amber-900">
 										{t(`supply-program:detail.${blockKey}Title`)}
 									</p>
 									<p className="text-xs text-amber-900 mt-1">
@@ -272,19 +264,19 @@ const ProgramDetail = () => {
 										key={String(line.product?._id || line.product)}
 										className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 border border-gray-100 px-4 py-3"
 									>
-										<span className="flex-1 min-w-0 text-sm font-bold text-gray-900 truncate">
+										<span className="flex-1 min-w-0 text-sm font-semibold text-gray-900 truncate">
 											{toPlainText(line.name, "") || String(line.product?._id || line.product)}
 										</span>
-										<span className="text-xs font-medium text-gray-500 whitespace-nowrap">
+										<span className="text-xs text-gray-500 whitespace-nowrap">
 											{formatPriceForLanguage(line.referencePrice, "FCFA", language)} / {line.unit}
 										</span>
-										<span className="text-xs font-bold text-gray-700 whitespace-nowrap">
+										<span className="text-xs font-semibold text-gray-700 whitespace-nowrap">
 											{line.quantity} {line.unit}
 										</span>
 									</div>
 								))}
 							</div>
-							<p className="text-[11px] text-gray-600 mt-3">
+							<p className="text-[11px] text-gray-500 mt-3">
 								{t("supply-program:detail.readonlyHint")}
 							</p>
 							<div className="flex flex-wrap gap-3 pt-1">
@@ -314,7 +306,7 @@ const ProgramDetail = () => {
 									<p className="text-sm font-[900] text-gray-900">
 										{toPlainText(detail.basket.name, "")}
 									</p>
-									<p className="text-xs text-gray-600 mt-1">
+									<p className="text-xs text-gray-500 mt-1">
 										{t("basket:subscribe.quantity")}: {detail.basket.quantity}
 									</p>
 									<p className="text-base font-[1000] text-gray-900 mt-2">
@@ -352,6 +344,20 @@ const ProgramDetail = () => {
 							</ul>
 						)}
 					</div>
+					{!isCancelled && (
+						<div className="bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-5">
+							<h2 className="text-sm font-[900] text-gray-900 tracking-tight">{t("supply-program:detail.manageSubscription")}</h2>
+							<p className="text-xs text-gray-500 mt-1">{t("supply-program:detail.manageSubscriptionHint")}</p>
+							<button
+								type="button"
+								onClick={unsubscribe}
+								disabled={saving}
+								className="mt-3 inline-flex items-center text-sm font-semibold text-red-600 hover:text-red-700 hover:underline disabled:opacity-40 transition-colors"
+							>
+								{t("supply-program:detail.unsubscribe")}
+							</button>
+						</div>
+					)}
 				</aside>
 			</div>
 		</ProgramPage>

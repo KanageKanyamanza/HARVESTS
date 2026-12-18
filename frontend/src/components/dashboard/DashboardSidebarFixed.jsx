@@ -86,7 +86,7 @@ const DashboardSidebarFixed = ({
 					icon: FiHome,
 				},
 				{ name: t("sidebar.myOrders", "Mes commandes"), href: "/order-history", icon: FiShoppingBag },
-				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/consumer/programmes", icon: FiCalendar },
+				{ name: t("sidebar.myPrograms", "Mes abonnements"), href: "/consumer/programmes", icon: FiCalendar },
 				{ name: t("sidebar.myFavorites", "Mes favoris"), href: "/consumer/favorites", icon: FiHeart },
 				{ name: t("sidebar.myReviews", "Mes avis"), href: "/consumer/reviews", icon: FiStar },
 				{
@@ -129,7 +129,7 @@ const DashboardSidebarFixed = ({
 				{ name: t("sidebar.myProducts", "Mes Produits"), href: getProductsRoute(user), icon: FiPackage },
 				{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: FiShoppingBag },
 				{ name: t("sidebar.reviewsReceived", "Avis reçus"), href: "/transformer/reviews", icon: FiStar },
-				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/transformer/programmes", icon: FiCalendar },
+				{ name: t("sidebar.myPrograms", "Mes abonnements"), href: "/transformer/programmes", icon: FiCalendar },
 				{ name: t("sidebar.statistics", "Statistiques"), href: "/transformer/stats", icon: FaChartBar },
 				{ name: t("profile", "Profil"), href: getProfileRoute(user), icon: FiUser },
 				{ name: t("sidebar.documents", "Documents"), href: getDocumentsRoute(user), icon: FiFileText },
@@ -155,7 +155,7 @@ const DashboardSidebarFixed = ({
 					icon: FiShoppingBag,
 				},
 				{ name: t("sidebar.myDishes", "Mes plats"), href: getProductsRoute(user), icon: FiPackage },
-				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/restaurateur/programmes", icon: FiCalendar },
+				{ name: t("sidebar.myPrograms", "Mes abonnements"), href: "/restaurateur/programmes", icon: FiCalendar },
 				{ name: t("sidebar.market", "Marché"), href: "/restaurateur/marche", icon: FiGlobe },
 				{ name: t("sidebar.statistics", "Statistiques"), href: "/restaurateur/stats", icon: FaChartBar },
 				{ name: t("profile", "Profil"), href: getProfileRoute(user), icon: FiUser },
@@ -172,7 +172,7 @@ const DashboardSidebarFixed = ({
 				},
 				{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: FiShoppingBag },
 				{ name: t("sidebar.myFleet", "Ma flotte"), href: getProductsRoute(user), icon: FiTruck },
-				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/transporter/programmes", icon: FiCalendar },
+				{ name: t("sidebar.myPrograms", "Mes abonnements"), href: "/transporter/programmes", icon: FiCalendar },
 				{
 					name: t("sidebar.statistics", "Statistiques"),
 					href: "/transporter/statistics",
@@ -197,7 +197,7 @@ const DashboardSidebarFixed = ({
 					icon: FiShoppingBag,
 				},
 				{ name: t("sidebar.myFleet", "Ma flotte"), href: "/exporter/fleet", icon: FiTruck },
-				{ name: t("sidebar.myPrograms", "Mes programmes"), href: "/exporter/programmes", icon: FiCalendar },
+				{ name: t("sidebar.myPrograms", "Mes abonnements"), href: "/exporter/programmes", icon: FiCalendar },
 				{
 					name: t("sidebar.statistics", "Statistiques"),
 					href: "/exporter/statistics",
@@ -219,15 +219,12 @@ const DashboardSidebarFixed = ({
 
 	return (
 		<div
-			className={`h-full transition-all duration-300 z-50 fixed left-0 top-0 border-r border-white/60 overflow-hidden ${
+			className={`h-full transition-all duration-300 z-50 fixed left-0 top-0 border-r border-gray-200 bg-white overflow-hidden ${
 				collapsed ? "w-24" : "w-64"
 			}`}
 		>
 			{/* Glassmorphism Background Layer */}
-			<div className="absolute inset-0 bg-white/80 backdrop-blur-2xl" />
-
-			{/* Decorative Elements */}
-			<div className="absolute top-0 left-0 w-full h-[200px] bg-gradient-to-b from-primary-50/50 to-transparent pointer-events-none" />
+			<div className="absolute inset-0 bg-white" />
 
 			<div className="relative flex flex-col h-full z-10">
 				{/* Header / Logo */}
@@ -272,7 +269,7 @@ const DashboardSidebarFixed = ({
 					}`}
 				>
 					<div
-						className={`bg-white/50 border border-white rounded-[1rem] shadow-sm p-2.5 flex items-center gap-2.5 transition-all duration-300 whitespace-nowrap overflow-hidden ${
+						className={`bg-white border border-gray-200 rounded-[1rem] shadow-sm p-2.5 flex items-center gap-2.5 transition-all duration-300 whitespace-nowrap overflow-hidden ${
 							collapsed ?
 								"flex-col justify-center p-1.5 bg-transparent border-none shadow-none"
 							:	""
@@ -318,7 +315,7 @@ const DashboardSidebarFixed = ({
 									<span className="inline-flex items-center justify-center w-4 h-4 rounded-md bg-primary-100/50 text-primary-600 text-[10px]">
 										{displayIcon}
 									</span>
-									<span className="text-[10px] font-medium text-gray-500 truncate">
+									<span className="text-[10px] font-medium text-gray-700 truncate">
 										{displayLabel}
 									</span>
 								</div>
@@ -354,7 +351,7 @@ const DashboardSidebarFixed = ({
 								className={`relative group flex items-center px-3.5 py-2.5 rounded-xl transition-all duration-300 ${
 									active ?
 										"bg-primary-600 text-white shadow-lg shadow-primary-200"
-									:	"text-gray-500 hover:bg-white hover:text-gray-900 hover:shadow-md hover:shadow-gray-100"
+									:	"text-gray-900 hover:bg-gray-50 hover:shadow-sm"
 								} ${collapsed ? "justify-center px-1.5 py-2.5" : ""}`}
 								title={collapsed ? item.name : ""}
 							>
@@ -367,7 +364,7 @@ const DashboardSidebarFixed = ({
 									className={`h-4.5 w-4.5 transition-transform duration-300 ${
 										active ?
 											"text-white scale-110"
-										:	"text-gray-400 group-hover:text-primary-500 group-hover:scale-110"
+										:	"text-gray-900 group-hover:text-primary-600 group-hover:scale-110"
 									} ${collapsed ? "" : "mr-3"}`}
 								/>
 
@@ -404,14 +401,14 @@ const DashboardSidebarFixed = ({
 					{/* View Site */}
 					<Link
 						to="/"
-						className={`flex items-center w-full px-3 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-white hover:text-gray-900 hover:shadow-md hover:shadow-gray-200 transition-all duration-300 group custom-dashed-border ${
+						className={`flex items-center w-full px-3 py-2.5 rounded-xl text-xs font-bold text-gray-900 hover:bg-gray-50 transition-all duration-300 group custom-dashed-border ${
 							collapsed ? "justify-center" : ""
 						}`}
 					>
 						<FiGlobe
 							className={`h-4.5 w-4.5 transition-colors ${
 								collapsed ? "" : "mr-3"
-							} text-gray-400 group-hover:text-blue-500`}
+							} text-gray-900 group-hover:text-blue-500`}
 						/>
 						{!collapsed && (
 							<span className="whitespace-nowrap">{t("sidebar.viewSite", "Voir le site")}</span>
@@ -421,14 +418,14 @@ const DashboardSidebarFixed = ({
 					{/* Logout */}
 					<button
 						onClick={onLogout}
-						className={`flex items-center w-full px-3 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition-all duration-300 group ${
+						className={`flex items-center w-full px-3 py-2.5 rounded-xl text-xs font-bold text-gray-900 hover:bg-rose-50 hover:text-rose-600 transition-all duration-300 group ${
 							collapsed ? "justify-center" : ""
 						}`}
 					>
 						<FiLogOut
 							className={`h-4.5 w-4.5 transition-colors ${
 								collapsed ? "" : "mr-3"
-							} text-gray-400 group-hover:text-rose-500`}
+							} text-gray-900 group-hover:text-rose-500`}
 						/>
 						{!collapsed && (
 							<span className="whitespace-nowrap">{t("logout", "Déconnexion")}</span>
@@ -437,7 +434,7 @@ const DashboardSidebarFixed = ({
 				</div>
 
 				{/* Bottom Gradient Fade */}
-				<div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white/80 to-transparent pointer-events-none" />
+				<div className="absolute bottom-0 left-0 w-full h-8 bg-gradient-to-t from-white to-transparent pointer-events-none" />
 			</div>
 		</div>
 	);

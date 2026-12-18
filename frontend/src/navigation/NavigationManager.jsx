@@ -124,7 +124,7 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 			{ name: t("cart", "Panier"), href: "/consumer/cart", icon: ShoppingCartIcon },
 			{ name: t("sidebar.myFavorites", "Mes favoris"), href: "/consumer/favorites", icon: HeartIcon },
 			{
-				name: t("sidebar.myPrograms", "Mes programmes"),
+				name: t("sidebar.myPrograms", "Mes abonnements"),
 				href: "/consumer/programmes",
 				icon: FiCalendar,
 			},
@@ -201,7 +201,7 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 			},
 			{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: ShoppingBagIcon },
 			{
-				name: t("sidebar.myPrograms", "Mes programmes"),
+				name: t("sidebar.myPrograms", "Mes abonnements"),
 				href: "/transformer/programmes",
 				icon: FiCalendar,
 			},
@@ -237,7 +237,7 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				icon: ShoppingCartIcon,
 			},
 			{
-				name: t("sidebar.myPrograms", "Mes programmes"),
+				name: t("sidebar.myPrograms", "Mes abonnements"),
 				href: "/restaurateur/programmes",
 				icon: FiCalendar,
 			},
@@ -287,7 +287,7 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 				icon: ShoppingBagIcon,
 			},
 			{
-				name: t("sidebar.myPrograms", "Mes programmes"),
+				name: t("sidebar.myPrograms", "Mes abonnements"),
 				href: "/exporter/programmes",
 				icon: FiCalendar,
 			},
@@ -322,7 +322,7 @@ export const generateSidebarNavigation = (user, icons = {}, t = (key, fallback) 
 			},
 			{ name: t("orders", "Commandes"), href: getOrdersRoute(user), icon: ShoppingBagIcon },
 			{
-				name: t("sidebar.myPrograms", "Mes programmes"),
+				name: t("sidebar.myPrograms", "Mes abonnements"),
 				href: "/transporter/programmes",
 				icon: FiCalendar,
 			},

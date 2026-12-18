@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiCalendar, FiPackage } from "react-icons/fi";
+import { FiCalendar } from "react-icons/fi";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { basketService } from "../../../services/basketService";
 import { supplyProgramService } from "../../../services";
@@ -12,10 +12,12 @@ import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
+	BasketPhoto,
 	ProgramHeader,
 	ProgramLockedPage,
 	ProgramPage,
 	ProgramSkeleton,
+	SellerLine,
 	cardClass,
 	inputClass,
 	labelClass,
@@ -33,6 +35,11 @@ const WEEKDAYS = [
 	"saturday",
 	"sunday",
 ];
+
+const sellerLabel = (basket, t) =>
+	basket?.seller?.kind === "producer" && basket.seller.name
+		? basket.seller.name
+		: t("basket:catalog.byHarvests");
 
 const BasketSubscribe = () => {
 	const { basketId } = useParams();
@@ -155,6 +162,7 @@ const BasketSubscribe = () => {
 	}
 
 	const language = getCurrentLanguage();
+	const photo = typeof basket?.photo === "string" ? basket.photo : null;
 
 	return (
 		<ProgramPage>
@@ -173,12 +181,13 @@ const BasketSubscribe = () => {
 					<section className={cardClass}>
 						<h2 className={sectionTitleClass}>{t("basket:subscribe.basket")}</h2>
 						<div className="flex items-start gap-4 rounded-2xl bg-orange-50/60 border border-orange-100/60 p-4">
-							<FiPackage className="h-6 w-6 text-orange-500 shrink-0" aria-hidden="true" />
-							<div>
+							<BasketPhoto src={photo} alt={toPlainText(basket?.name, "")} className="w-20 h-20 rounded-xl shrink-0" iconClassName="h-7 w-7" />
+							<div className="min-w-0">
+								<SellerLine name={sellerLabel(basket, t)} className="mb-1" />
 								<p className="text-base font-[900] text-gray-900">
 									{toPlainText(basket?.name, "")}
 								</p>
-								<p className="text-xs text-gray-700 mt-1">
+								<p className="text-xs text-gray-600 mt-1">
 									{(basket?.lines || []).length} {t("basket:catalog.products")}
 									{basket?.totalWeight != null &&
 										` · ${t("basket:catalog.weightValue", {
@@ -256,10 +265,10 @@ const BasketSubscribe = () => {
 										return (
 											<label
 												key={day}
-												className={`px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer ${
+												className={`px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
 													checked
 														? "bg-orange-500 text-white border-orange-500"
-														: "bg-white text-gray-700 border-gray-300"
+														: "bg-white text-gray-700 border-gray-200 hover:border-orange-300"
 												}`}
 											>
 												<input
@@ -320,47 +329,62 @@ const BasketSubscribe = () => {
 					</section>
 				</div>
 
-				<aside className={`${cardClass} h-fit lg:sticky lg:top-24`}>
-					<h2 className={sectionTitleClass}>{t("supply-program:create.summary")}</h2>
-					<dl className="mt-4 space-y-3">
-						<div>
-							<dt className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-								{t("supply-program:create.perDelivery")}
-							</dt>
-							<dd className="text-2xl font-[1000] text-gray-900 tracking-tight mt-1">
-								{formatPriceForLanguage(price, "FCFA", language)}
-							</dd>
+				<aside className="space-y-6 lg:sticky lg:top-24 h-fit">
+					<div className="bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm overflow-hidden">
+						<BasketPhoto src={photo} alt={toPlainText(basket?.name, "")} className="aspect-[4/3]" iconClassName="h-10 w-10" />
+						<div className="p-5 space-y-4">
+							<div>
+								<SellerLine name={sellerLabel(basket, t)} className="mb-2" />
+								<h2 className="text-lg font-[900] text-gray-900 tracking-tight">{toPlainText(basket?.name, "")}</h2>
+							</div>
+							<div>
+								<p className="text-xs font-semibold text-gray-500 mb-2">{t("basket:detail.contents")}</p>
+								<ul className="space-y-1.5">
+									{(basket?.lines || []).map((line) => (
+										<li key={String(line.product)} className="flex items-center justify-between gap-3 text-sm">
+											<span className="text-gray-700 truncate">{toPlainText(line.name, "") || String(line.product)}</span>
+											<span className="text-xs text-gray-500 whitespace-nowrap">{line.quantity} {line.unit}</span>
+										</li>
+									))}
+								</ul>
+							</div>
+							<div className="border-t border-gray-100 pt-4 space-y-3">
+								<div className="flex items-baseline justify-between gap-3">
+									<span className="text-xs font-semibold text-gray-500">{t("supply-program:create.perDelivery")}</span>
+									<span className="text-2xl font-[1000] text-gray-900 tracking-tight">
+										{formatPriceForLanguage(price, "FCFA", language)}
+									</span>
+								</div>
+								<div className="flex items-center justify-between gap-3">
+									<span className="text-xs font-semibold text-gray-500">{t("supply-program:create.nextDate")}</span>
+									<span className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+										<FiCalendar className="h-4 w-4 text-orange-500" aria-hidden="true" />
+										{nextDate
+											? nextDate.toLocaleDateString(
+													language === "en" ? "en-GB" : "fr-FR",
+													{
+														day: "numeric",
+														month: "long",
+														year: "numeric",
+														timeZone: "UTC",
+													}
+											  )
+											: "—"}
+									</span>
+								</div>
+							</div>
+							<p className="text-[11px] text-gray-500">
+								{t("basket:subscribe.contentHint")}
+							</p>
+							<button
+								type="submit"
+								disabled={saving}
+								className={`${primaryButtonClass} w-full`}
+							>
+								{t("basket:subscribe.submit")}
+							</button>
 						</div>
-						<div>
-							<dt className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-								{t("supply-program:create.nextDate")}
-							</dt>
-							<dd className="text-sm font-bold text-gray-900 mt-1 flex items-center gap-1.5">
-								<FiCalendar className="h-4 w-4 text-orange-500" aria-hidden="true" />
-								{nextDate
-									? nextDate.toLocaleDateString(
-											language === "en" ? "en-GB" : "fr-FR",
-											{
-												day: "numeric",
-												month: "long",
-												year: "numeric",
-												timeZone: "UTC",
-											}
-									  )
-									: "—"}
-							</dd>
-						</div>
-					</dl>
-					<p className="text-[11px] text-gray-600 mt-4">
-						{t("basket:subscribe.contentHint")}
-					</p>
-					<button
-						type="submit"
-						disabled={saving}
-						className={`${primaryButtonClass} w-full mt-5`}
-					>
-						{t("basket:subscribe.submit")}
-					</button>
+					</div>
 				</aside>
 			</form>
 		</ProgramPage>

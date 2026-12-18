@@ -4,11 +4,12 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FiArrowLeft, FiLock } from "react-icons/fi";
+import { FiArrowLeft, FiLock, FiPackage } from "react-icons/fi";
+import CloudinaryImage from "../../../components/common/CloudinaryImage";
 
 export const inputClass =
 	"w-full px-4 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all";
-export const labelClass = "block text-[10px] font-black text-gray-600 uppercase tracking-widest mb-2";
+export const labelClass = "block text-xs font-semibold text-gray-500 mb-2";
 export const cardClass =
 	"bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-5 md:p-6 space-y-5";
 export const sectionTitleClass = "text-base font-[900] text-gray-900 tracking-tight";
@@ -19,7 +20,10 @@ export const secondaryButtonClass =
 
 export function ProgramPage({ children }) {
 	return (
-		<div className="dashboard-page bg-harvests-light/20">
+		// `.dashboard-page` impose overflow-hidden, qui désactive `position: sticky`
+		// (récapitulatifs latéraux). `clip` coupe le débordement horizontal sans
+		// créer de conteneur de défilement ; les halos ont leur propre rognage.
+		<div className="dashboard-page bg-harvests-light/20" style={{ overflow: "visible", overflowX: "clip" }}>
 			<div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
 				<div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-orange-100/30 rounded-full blur-[120px]"></div>
 				<div className="absolute bottom-[-10%] left-[20%] w-[40%] h-[40%] bg-amber-50/30 rounded-full blur-[120px]"></div>
@@ -108,5 +112,31 @@ export function ProgramLockedPage() {
 			/>
 			<ProgramLocked />
 		</ProgramPage>
+	);
+}
+
+export function BasketPhoto({ src, alt, className = "", imgClassName = "", iconClassName = "h-10 w-10" }) {
+	return (
+		<div className={`relative overflow-hidden bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 ${className}`}>
+			{src ? (
+				<CloudinaryImage src={src} alt={alt} className={`w-full h-full object-cover ${imgClassName}`} />
+			) : (
+				<div className="w-full h-full flex items-center justify-center">
+					<FiPackage className={`${iconClassName} text-orange-200`} aria-hidden="true" />
+				</div>
+			)}
+		</div>
+	);
+}
+
+export function SellerLine({ name, className = "" }) {
+	const initial = (name || "?").trim().charAt(0).toUpperCase() || "?";
+	return (
+		<div className={`flex items-center gap-2 min-w-0 ${className}`}>
+			<span className="w-6 h-6 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center text-[10px] font-black shrink-0" aria-hidden="true">
+				{initial}
+			</span>
+			<span className="text-xs font-semibold text-gray-600 truncate">{name}</span>
+		</div>
 	);
 }

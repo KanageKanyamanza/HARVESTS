@@ -6,6 +6,12 @@ const User = require("../models/User");
 const AppError = require("../utils/appError");
 const { toPlainText } = require("../utils/localization");
 
+// Identifiants légaux de Harvests (mêmes valeurs que le pied de page du site)
+const HARVESTS_LEGAL = {
+	rccm: "SN.DKR.2026.B.1650",
+	ninea: "012753069",
+};
+
 /**
  * Service pour générer des factures PDF
  */
@@ -93,358 +99,195 @@ async function generateInvoicePDF(
 			}
 		}
 
-		// Header avec logo et informations de l'entreprise
-		const headerY = 50;
-		const headerHeight = 80; // Hauteur totale du header
+		// ---------- Mise en page ----------
+		const C = {
+			green: "#15803d",
+			greenDark: "#14532d",
+			greenSoft: "#f0fdf4",
+			ink: "#111827",
+			muted: "#6b7280",
+			line: "#e5e7eb",
+			zebra: "#f9fafb",
+		};
+		const L = 50; // marge gauche
+		const R = 545; // bord droit
+		const W = R - L;
+		const money = (v) => formatCurrency(v, targetCurrency, exchangeRate);
 
-		// Logo (si disponible) - en haut à gauche
+		// Bandeau de couleur
+		doc.rect(0, 0, doc.page.width, 8).fill(C.green);
+
+		// En-tête : logo + identité Harvests à gauche
+		const headerY = 40;
 		if (logoPath) {
 			try {
-				doc.image(logoPath, 50, headerY, {
-					width: 50,
-					height: 50,
-					fit: [50, 50],
-				});
+				doc.image(logoPath, L, headerY, { fit: [48, 48] });
 			} catch (error) {
 				console.warn("Impossible de charger le logo:", error.message);
 			}
 		}
-
-		// Informations de l'entreprise (Harvests) - à droite du logo
-		const companyX = logoPath ? 110 : 50;
-		doc.fontSize(18).font("Helvetica-Bold").text("HARVESTS", companyX, headerY);
-
+		const companyX = logoPath ? L + 60 : L;
+		doc.fillColor(C.ink).fontSize(18).font("Helvetica-Bold").text("HARVESTS", companyX, headerY + 2);
 		doc
-			.fontSize(9)
+			.fillColor(C.muted)
+			.fontSize(8.5)
 			.font("Helvetica")
-			.text("Plateforme de vente de produits agricoles", companyX, headerY + 18)
-			.text("Dakar, Sénégal", companyX, headerY + 30)
-			.text("Email: contact@harvests.site", companyX, headerY + 42)
-			.text("Tél: +221 78 834 69 69", companyX, headerY + 54);
+			.text("Plateforme de vente de produits agricoles", companyX, headerY + 24)
+			.text("Dakar, Sénégal · contact@harvests.site · +221 78 834 69 69", companyX, headerY + 36)
+			.text(`RCCM : ${HARVESTS_LEGAL.rccm} · NINEA : ${HARVESTS_LEGAL.ninea}`, companyX, headerY + 48);
 
-		// Numéro de facture et date (en haut à droite) - aligné avec le header
+		// Titre et références à droite
 		const invoiceNumber =
 			order.invoiceNumber ||
 			order.orderNumber ||
 			`INV-${order._id.toString().substring(0, 8).toUpperCase()}`;
 		const invoiceDate = order.createdAt || new Date();
+		doc.fillColor(C.green).fontSize(24).font("Helvetica-Bold").text("FACTURE", 340, headerY, { width: R - 340, align: "right" });
 
-		doc
-			.fontSize(9)
-			.font("Helvetica")
-			.text(`Facture N°: ${invoiceNumber}`, 50, headerY, {
-				align: "right",
-				width: 500,
-			})
-			.text(`Date: ${formatDate(invoiceDate)}`, 50, headerY + 14, {
-				align: "right",
-				width: 500,
-			})
-			.text(
-				`Commande N°: ${order.orderNumber || order._id}`,
-				50,
-				headerY + 28,
-				{ align: "right", width: 500 }
-			);
+		let refY = headerY + 34;
+		const refLine = (label, value) => {
+			doc.fontSize(8).font("Helvetica").fillColor(C.muted).text(label, 345, refY, { width: 60, align: "right" });
+			doc.font("Helvetica-Bold").fillColor(C.ink).text(String(value), 410, refY, { width: R - 410, align: "right" });
+			refY += 13;
+		};
+		refLine("Facture N°", invoiceNumber);
+		refLine("Date", formatDate(invoiceDate));
+		if (order.orderNumber && order.orderNumber !== invoiceNumber) refLine("Commande N°", order.orderNumber);
 
-		// Titre de la facture (centré, après le header)
-		const titleY = headerY + headerHeight + 20;
-		doc
-			.fontSize(20)
-			.font("Helvetica-Bold")
-			.text("FACTURE", 50, titleY, { align: "center", width: 500 });
+		let yPos = Math.max(refY, headerY + 60) + 18;
+		doc.moveTo(L, yPos).lineTo(R, yPos).lineWidth(0.8).strokeColor(C.line).stroke();
+		yPos += 18;
 
-		// Informations du client et vendeur (côte à côte) - après le titre
-		let yPos = titleY + 35; // Espace après le titre
-
-		// Colonne gauche - Client
-		doc.fontSize(12).font("Helvetica-Bold").text("FACTURÉ À:", 50, yPos);
-
-		let buyerYPos = yPos + 20;
-		doc.fontSize(10).font("Helvetica");
-
+		// ---------- Parties (client / vendeur) ----------
 		const buyer = order.buyer;
+		const buyerLines = [];
+		let buyerName = "Client";
 		if (buyer) {
-			const buyerName =
-				buyer.firstName && buyer.lastName
-					? `${buyer.firstName} ${buyer.lastName}`
-					: buyer.farmName ||
-					  buyer.companyName ||
-					  buyer.restaurantName ||
-					  "Client";
-
-			doc.text(buyerName, 50, buyerYPos);
-			buyerYPos += 15;
-
-			if (buyer.email) {
-				doc.text(`Email: ${buyer.email}`, 50, buyerYPos);
-				buyerYPos += 15;
-			}
-
-			if (buyer.phone) {
-				doc.text(`Téléphone: ${buyer.phone}`, 50, buyerYPos);
-				buyerYPos += 15;
-			}
-
-			const address =
-				buyer.address ||
-				order.delivery?.deliveryAddress ||
-				order.billingAddress;
+			buyerName =
+				buyer.firstName && buyer.lastName ?
+					`${buyer.firstName} ${buyer.lastName}`
+				:	buyer.farmName || buyer.companyName || buyer.restaurantName || "Client";
+			if (buyer.email) buyerLines.push(buyer.email);
+			if (buyer.phone) buyerLines.push(buyer.phone);
+			const address = buyer.address || order.delivery?.deliveryAddress || order.billingAddress;
 			if (address) {
-				if (address.street) {
-					doc.text(`Adresse: ${address.street}`, 50, buyerYPos);
-					buyerYPos += 15;
-				}
-				if (address.city) {
-					const cityLine = address.postalCode
-						? `${address.postalCode} ${address.city}`
-						: address.city;
-					doc.text(cityLine, 50, buyerYPos);
-					buyerYPos += 15;
-				}
-				if (address.region) {
-					doc.text(address.region, 50, buyerYPos);
-					buyerYPos += 15;
-				}
-				if (address.country) {
-					doc.text(address.country, 50, buyerYPos);
-				}
+				if (address.street) buyerLines.push(address.street);
+				const city = [address.postalCode, address.city].filter(Boolean).join(" ");
+				const cityRegion = [city, address.region].filter(Boolean);
+				// Évite « dakar, dakar »
+				const uniq = cityRegion.filter((v, i, a) => a.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === i);
+				if (uniq.length) buyerLines.push(uniq.join(", "));
+				if (address.country) buyerLines.push(address.country);
 			}
 		}
 
-		// Colonne droite - Vendeur (si différent)
-		let sellerYPos = yPos + 20;
-		if (
-			order.seller &&
-			order.seller._id.toString() !== buyer?._id?.toString()
-		) {
-			doc
-				.fontSize(12)
-				.font("Helvetica-Bold")
-				.text("VENDEUR:", 400, yPos, { align: "right" });
-
-			doc.fontSize(10).font("Helvetica");
-
-			const seller = order.seller;
-			const sellerName =
+		const seller = order.seller;
+		const showSeller = seller && seller._id?.toString() !== buyer?._id?.toString();
+		const sellerLines = [];
+		let sellerName = "Vendeur";
+		if (showSeller) {
+			sellerName =
 				seller.farmName ||
 				seller.companyName ||
 				seller.restaurantName ||
-				(seller.firstName && seller.lastName
-					? `${seller.firstName} ${seller.lastName}`
-					: "Vendeur");
-
-			doc.text(sellerName, 400, sellerYPos, { align: "right", width: 150 });
-			sellerYPos += 15;
-
-			if (seller.email) {
-				doc.text(`Email: ${seller.email}`, 400, sellerYPos, {
-					align: "right",
-					width: 150,
-				});
-				sellerYPos += 15;
-			}
-
-			if (seller.phone) {
-				doc.text(`Téléphone: ${seller.phone}`, 400, sellerYPos, {
-					align: "right",
-					width: 150,
-				});
-				sellerYPos += 15;
-			}
+				(seller.firstName && seller.lastName ? `${seller.firstName} ${seller.lastName}` : "Vendeur");
+			if (seller.email) sellerLines.push(seller.email);
+			if (seller.phone) sellerLines.push(seller.phone);
 		}
 
-		// Utiliser la position la plus basse pour continuer (avec marge de sécurité)
-		yPos = Math.max(buyerYPos, sellerYPos) + 20;
-
-		// Tableau des articles - avec espacement suffisant après les infos client/vendeur
-		yPos = Math.max(yPos + 25, titleY + 150); // Minimum 150px après le titre
-		doc
-			.fontSize(11)
-			.font("Helvetica-Bold")
-			.text("DÉTAIL DE LA COMMANDE", 50, yPos);
-
-		yPos += 20;
-
-		// En-têtes du tableau - colonnes bien espacées
-		const colArticleX = 50;
-		const colQtyX = 280;
-		const colPriceX = 340;
-		const colTotalX = 480;
-		const colWidth = 550 - colArticleX;
-
-		doc
-			.fontSize(9)
-			.font("Helvetica-Bold")
-			.text("Article", colArticleX, yPos, { width: colQtyX - colArticleX - 10 })
-			.text("Qté", colQtyX, yPos, { width: colPriceX - colQtyX - 10 })
-			.text("Prix unit.", colPriceX, yPos, {
-				width: colTotalX - colPriceX - 10,
-			})
-			.text("Total", colTotalX, yPos, {
-				align: "right",
-				width: colWidth - colTotalX + colArticleX,
+		const boxGap = 15;
+		const boxW = (W - boxGap) / 2;
+		const pad = 12;
+		const boxHeight = (name, lines) => {
+			doc.fontSize(10.5).font("Helvetica-Bold");
+			let h = pad + 14 + doc.heightOfString(name, { width: boxW - 2 * pad }) + 4;
+			doc.fontSize(9).font("Helvetica");
+			lines.forEach((l) => (h += doc.heightOfString(l, { width: boxW - 2 * pad }) + 2));
+			return h + pad;
+		};
+		const drawBox = (x, title, name, lines, h) => {
+			doc.roundedRect(x, yPos, boxW, h, 6).fill(C.zebra);
+			let y = yPos + pad;
+			doc.fillColor(C.green).fontSize(7.5).font("Helvetica-Bold").text(title, x + pad, y, { characterSpacing: 1 });
+			y += 14;
+			doc.fillColor(C.ink).fontSize(10.5).font("Helvetica-Bold").text(name, x + pad, y, { width: boxW - 2 * pad });
+			y += doc.heightOfString(name, { width: boxW - 2 * pad }) + 4;
+			doc.fillColor(C.muted).fontSize(9).font("Helvetica");
+			lines.forEach((l) => {
+				doc.text(l, x + pad, y, { width: boxW - 2 * pad });
+				y += doc.heightOfString(l, { width: boxW - 2 * pad }) + 2;
 			});
+		};
+		const partiesH = Math.max(
+			boxHeight(buyerName, buyerLines),
+			showSeller ? boxHeight(sellerName, sellerLines) : 0,
+		);
+		drawBox(L, "FACTURÉ À", buyerName, buyerLines, partiesH);
+		if (showSeller) drawBox(L + boxW + boxGap, "VENDEUR", sellerName, sellerLines, partiesH);
+		yPos += partiesH + 28;
 
-		yPos += 18;
-		doc.moveTo(colArticleX, yPos).lineTo(550, yPos).stroke();
-		yPos += 12;
-
-		// Articles
-		doc.fontSize(9).font("Helvetica");
-
-		order.items?.forEach((item, index) => {
-			if (yPos > 700) {
-				doc.addPage();
-				yPos = 50;
-			}
-
-			const productName = toPlainText(
-				item.productSnapshot?.name || item.name,
-				"Produit",
+		// ---------- Tableau des articles ----------
+		const cols = [
+			{ key: "name", label: "Article", x: L, w: 235, align: "left" },
+			{ key: "qty", label: "Qté", x: L + 235, w: 70, align: "right" },
+			{ key: "unit", label: "Prix unitaire", x: L + 305, w: 95, align: "right" },
+			{ key: "total", label: "Total", x: L + 400, w: W - 400, align: "right" },
+		];
+		const cellPad = 8;
+		const drawTableHeader = () => {
+			doc.rect(L, yPos, W, 22).fill(C.greenDark);
+			doc.fillColor("#ffffff").fontSize(8).font("Helvetica-Bold");
+			cols.forEach((c) =>
+				doc.text(c.label.toUpperCase(), c.x + cellPad, yPos + 7.5, {
+					width: c.w - 2 * cellPad,
+					align: c.align,
+					characterSpacing: 0.6,
+				}),
 			);
+			yPos += 22;
+		};
+		drawTableHeader();
+
+		(order.items || []).forEach((item, index) => {
+			const productName = toPlainText(item.productSnapshot?.name || item.name, "Produit");
 			const quantity = item.quantity || 1;
 			const unitPrice = item.unitPrice || item.price || 0;
 			const totalPrice = item.totalPrice || quantity * unitPrice;
 			const unit = item.productSnapshot?.unit || item.unit || "unité";
-
-			// Nom du produit - colonne Article
-			doc.text(productName, colArticleX, yPos, {
-				width: colQtyX - colArticleX - 10,
-				ellipsis: true,
+			const cells = {
+				name: productName,
+				qty: `${quantity} ${unit}`,
+				unit: money(unitPrice),
+				total: money(totalPrice),
+			};
+			doc.fontSize(9).font("Helvetica");
+			const rowH =
+				Math.max(...cols.map((c) => doc.heightOfString(cells[c.key], { width: c.w - 2 * cellPad }))) + 14;
+			if (yPos + rowH > doc.page.height - 110) {
+				doc.addPage();
+				yPos = 50;
+				drawTableHeader();
+			}
+			if (index % 2 === 1) doc.rect(L, yPos, W, rowH).fill(C.zebra);
+			cols.forEach((c) => {
+				doc
+					.fillColor(C.ink)
+					.font(c.key === "name" || c.key === "total" ? "Helvetica-Bold" : "Helvetica")
+					.fontSize(9)
+					.text(cells[c.key], c.x + cellPad, yPos + 7, { width: c.w - 2 * cellPad, align: c.align });
 			});
-
-			// Quantité et unité - colonne Qté
-			doc.text(`${quantity} ${unit}`, colQtyX, yPos, {
-				width: colPriceX - colQtyX - 10,
-			});
-
-			// Prix unitaire - colonne Prix unit.
-			doc.text(
-				formatCurrency(unitPrice, targetCurrency, exchangeRate),
-				colPriceX,
-				yPos,
-				{
-					width: colTotalX - colPriceX - 10,
-				}
-			);
-
-			// Total - colonne Total
-			doc.text(
-				formatCurrency(totalPrice, targetCurrency, exchangeRate),
-				colTotalX,
-				yPos,
-				{
-					align: "right",
-					width: colWidth - colTotalX + colArticleX,
-				}
-			);
-
-			yPos += 18;
+			yPos += rowH;
+			doc.moveTo(L, yPos).lineTo(R, yPos).lineWidth(0.5).strokeColor(C.line).stroke();
 		});
 
-		// Ligne de séparation après les articles
-		yPos += 8;
-		doc.moveTo(50, yPos).lineTo(550, yPos).stroke();
-		yPos += 15;
-
-		// Totaux - alignés à droite avec espacement correct
-		// Utiliser une seule ligne de texte avec espacement entre label et valeur
-		const totalsLabelX = 350; // Position pour les labels
-		const totalsValueX = 480; // Position pour les valeurs
-		const totalsWidth = 200; // Largeur totale de la zone des totaux
-
-		doc.fontSize(10).font("Helvetica");
-
-		if (order.subtotal !== undefined && order.subtotal !== null) {
-			const label = "Sous-total:";
-			const value = formatCurrency(
-				order.subtotal,
-				targetCurrency,
-				exchangeRate
-			);
-			doc.text(label, totalsLabelX, yPos, {
-				align: "right",
-				width: totalsWidth - 130,
-			});
-			doc.text(value, totalsValueX, yPos, { align: "right" });
-			yPos += 18;
+		yPos += 18;
+		if (yPos > doc.page.height - 230) {
+			doc.addPage();
+			yPos = 50;
 		}
 
-		// Livraison facturée par le livreur : ligne affichée seulement si un montant existe
-		if (order.deliveryFee > 0) {
-			const label = "Frais de livraison:";
-			const value = formatCurrency(
-				order.deliveryFee,
-				targetCurrency,
-				exchangeRate
-			);
-			doc.text(label, totalsLabelX, yPos, {
-				align: "right",
-				width: totalsWidth - 130,
-			});
-			doc.text(value, totalsValueX, yPos, { align: "right" });
-			yPos += 18;
-		}
-
-		if (order.taxes && order.taxes > 0) {
-			const label = "TVA:";
-			const value = formatCurrency(order.taxes, targetCurrency, exchangeRate);
-			doc.text(label, totalsLabelX, yPos, {
-				align: "right",
-				width: totalsWidth - 130,
-			});
-			doc.text(value, totalsValueX, yPos, { align: "right" });
-			yPos += 18;
-		}
-
-		if (order.discount && order.discount > 0) {
-			const label = "Remise:";
-			const value = `-${formatCurrency(
-				order.discount,
-				targetCurrency,
-				exchangeRate
-			)}`;
-			doc.font("Helvetica-Bold");
-			doc.text(label, totalsLabelX, yPos, {
-				align: "right",
-				width: totalsWidth - 130,
-			});
-			doc.text(value, totalsValueX, yPos, { align: "right" });
-			doc.font("Helvetica");
-			yPos += 18;
-		}
-
-		// Ligne de séparation avant le total
-		yPos += 5;
-		doc.moveTo(totalsLabelX, yPos).lineTo(550, yPos).stroke();
-		yPos += 12;
-
-		// Total final
-		const totalLabel = "TOTAL:";
-		const totalValue = formatCurrency(
-			order.total,
-			targetCurrency,
-			exchangeRate
-		);
-		doc
-			.fontSize(12)
-			.font("Helvetica-Bold")
-			.text(totalLabel, totalsLabelX, yPos, {
-				align: "right",
-				width: totalsWidth - 130,
-			});
-		doc.text(totalValue, totalsValueX, yPos, { align: "right" });
-
-		// Informations de paiement
-		yPos += 40;
-		doc
-			.fontSize(10)
-			.font("Helvetica-Bold")
-			.text("MÉTHODE DE PAIEMENT:", 50, yPos);
-
-		yPos += 20;
-		doc.font("Helvetica");
+		// ---------- Paiement (gauche) et totaux (droite) ----------
+		const blockY = yPos;
 		const paymentMethod = order.payment?.method || "Non spécifié";
 		const paymentStatus = order.payment?.status || "pending";
 		const paymentMethodLabels = {
@@ -456,37 +299,70 @@ async function generateInvoicePDF(
 			wave: "Wave",
 			"orange-money": "Orange Money",
 		};
+		doc.fillColor(C.green).fontSize(7.5).font("Helvetica-Bold").text("PAIEMENT", L, blockY, { characterSpacing: 1 });
+		doc
+			.fillColor(C.ink)
+			.fontSize(10)
+			.font("Helvetica-Bold")
+			.text(paymentMethodLabels[paymentMethod] || paymentMethod, L, blockY + 14, { width: 220 });
+		const statusLabel = getPaymentStatusLabel(paymentStatus);
+		const isPaid = ["paid", "succeeded", "completed", "success"].includes(paymentStatus);
+		doc.fontSize(8).font("Helvetica-Bold");
+		const badgeW = doc.widthOfString(statusLabel) + 16;
+		const badgeY = blockY + 32;
+		doc.roundedRect(L, badgeY, badgeW, 16, 8).fill(isPaid ? "#dcfce7" : "#fef3c7");
+		doc.fillColor(isPaid ? C.greenDark : "#92400e").text(statusLabel, L + 8, badgeY + 4.5);
 
-		doc.text(paymentMethodLabels[paymentMethod] || paymentMethod, 50, yPos);
-		yPos += 15;
-		doc.text(`Statut: ${getPaymentStatusLabel(paymentStatus)}`, 50, yPos);
+		const totalsX = 315;
+		const totalsW = R - totalsX;
+		let ty = blockY;
+		const totalRow = (label, value, opts = {}) => {
+			doc.fontSize(9.5).font(opts.bold ? "Helvetica-Bold" : "Helvetica").fillColor(C.muted);
+			doc.text(label, totalsX, ty, { width: totalsW / 2, align: "left" });
+			doc.fillColor(C.ink).text(value, totalsX + totalsW / 2, ty, { width: totalsW / 2, align: "right" });
+			ty += 18;
+		};
+		if (order.subtotal !== undefined && order.subtotal !== null) totalRow("Sous-total", money(order.subtotal));
+		// Livraison facturée par le livreur : ligne affichée seulement si un montant existe
+		if (order.deliveryFee > 0) totalRow("Frais de livraison", money(order.deliveryFee));
+		if (order.taxes && order.taxes > 0) totalRow("TVA", money(order.taxes));
+		if (order.discount && order.discount > 0) totalRow("Remise", `-${money(order.discount)}`, { bold: true });
+
+		ty += 4;
+		doc.roundedRect(totalsX, ty, totalsW, 34, 6).fill(C.green);
+		doc.fillColor("#ffffff").fontSize(9).font("Helvetica-Bold").text("TOTAL", totalsX + 12, ty + 12.5, { characterSpacing: 1 });
+		doc.fontSize(14).text(money(order.total), totalsX + 60, ty + 10, { width: totalsW - 72, align: "right" });
+		ty += 34;
+
+		yPos = Math.max(ty, badgeY + 16) + 28;
 
 		// Notes
 		if (order.buyerNotes) {
-			yPos += 30;
-			doc.fontSize(10).font("Helvetica-Bold").text("NOTES:", 50, yPos);
-
-			yPos += 20;
-			doc.font("Helvetica").text(order.buyerNotes, 50, yPos, { width: 500 });
+			doc.fillColor(C.green).fontSize(7.5).font("Helvetica-Bold").text("NOTES", L, yPos, { characterSpacing: 1 });
+			yPos += 14;
+			doc.fillColor(C.ink).fontSize(9).font("Helvetica").text(order.buyerNotes, L, yPos, { width: W });
 		}
 
-		// Pied de page (simplifié, sans informations de contact)
+		// Pied de page : sous la marge basse, sans quoi PDFKit ajoute des pages vides
+		doc.page.margins.bottom = 0;
 		const pageHeight = doc.page.height;
+		const footY = pageHeight - 70;
+		doc.moveTo(L, footY).lineTo(R, footY).lineWidth(0.5).strokeColor(C.line).stroke();
 		doc
-			.fontSize(8)
+			.fillColor(C.ink)
+			.fontSize(9)
+			.font("Helvetica-Bold")
+			.text("Merci pour votre confiance !", L, footY + 10, { width: W, align: "center", lineBreak: false });
+		doc
+			.fillColor(C.muted)
+			.fontSize(7.5)
 			.font("Helvetica")
-			.text("Merci pour votre confiance !", 50, pageHeight - 60, {
-				align: "center",
-			})
 			.text(
-				"Cette facture a été générée automatiquement par Harvests",
-				50,
-				pageHeight - 45,
-				{ align: "center" }
-			)
-			.text(`Générée le ${formatDate(new Date())}`, 50, pageHeight - 30, {
-				align: "center",
-			});
+				`Harvests · RCCM ${HARVESTS_LEGAL.rccm} · NINEA ${HARVESTS_LEGAL.ninea} · Facture générée automatiquement le ${formatDate(new Date())}`,
+				L,
+				footY + 24,
+				{ width: W, align: "center", lineBreak: false },
+			);
 
 		// Finaliser le PDF et retourner une promesse
 		return new Promise((resolve, reject) => {
@@ -528,6 +404,10 @@ function formatDate(date) {
 /**
  * Formater une devise
  */
+function isFcfa(currency) {
+	return ["XAF", "XOF", "FCFA"].includes(currency);
+}
+
 function formatCurrency(amount, currency = "XAF", exchangeRate = 1) {
 	if (!amount)
 		return `0 ${currency === "XAF" || currency === "FCFA" ? "FCFA" : currency}`;
@@ -542,12 +422,16 @@ function formatCurrency(amount, currency = "XAF", exchangeRate = 1) {
 	const formattedAmount = new Intl.NumberFormat("fr-FR", {
 		style: "currency",
 		currency: currency === "FCFA" ? "XOF" : currency,
-		minimumFractionDigits: currency === "XAF" || currency === "FCFA" ? 0 : 2,
-	}).format(convertedAmount);
+		minimumFractionDigits: isFcfa(currency) ? 0 : 2,
+		maximumFractionDigits: isFcfa(currency) ? 0 : 2,
+	})
+		.format(convertedAmount)
+		// Helvetica (PDFKit) n'a pas les espaces insécables : « 800 F /CFA » sinon
+		.replace(/[  ]/g, " ");
 
 	// Ajustements spécifiques pour FCFA/XOF si nécessaire, sinon retourner format standard
-	if (currency === "FCFA" || currency === "XAF") {
-		return formattedAmount.replace("XOF", "FCFA");
+	if (isFcfa(currency)) {
+		return formattedAmount.replace("XOF", "FCFA").replace("F CFA", "FCFA");
 	}
 
 	return formattedAmount;
@@ -560,6 +444,10 @@ function getPaymentStatusLabel(status) {
 	const labels = {
 		pending: "En attente",
 		paid: "Payé",
+		succeeded: "Payé",
+		completed: "Payé",
+		success: "Payé",
+		processing: "En cours",
 		failed: "Échoué",
 		refunded: "Remboursé",
 		cancelled: "Annulé",

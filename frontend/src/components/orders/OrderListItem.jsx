@@ -121,7 +121,14 @@ const OrderListItem = ({
 							</span>
 						</div>
 
-						<div className="flex items-center gap-3 ml-auto md:ml-0">
+						<div className="flex flex-wrap items-center gap-3 ml-auto md:ml-0">
+							<Link
+								to={`/${userType}/orders/${order._id}`}
+								className="inline-flex items-center px-4 py-2 border border-gray-200 rounded-2xl text-[10px] font-black uppercase tracking-wider text-gray-900 bg-white hover:bg-emerald-50 hover:text-emerald-700 transition-colors shadow-sm"
+							>
+								<FiEye className="h-3.5 w-3.5 mr-2" />
+								{t("orders.viewDetails")}
+							</Link>
 							<span
 								className={`inline-flex items-center px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-wider border transition-colors ${statusConfig.color} shadow-sm backdrop-blur-sm`}
 							>
@@ -219,13 +226,6 @@ const OrderListItem = ({
 								<p className="mb-2">
 									{t("orders.subtotal", { amount: formatCurrency(displayedSubtotal) })}
 								</p>
-								<Link
-									to={`/${userType}/orders/${order._id}`}
-									className="inline-flex items-center px-4 py-2 border border-gray-200 rounded-xl text-xs font-black uppercase tracking-wider text-gray-900 bg-white hover:bg-emerald-50 hover:text-emerald-700 transition-colors shadow-sm"
-								>
-									<FiEye className="h-3.5 w-3.5 mr-2" />
-									{t("orders.viewDetails")}
-								</Link>
 							</div>
 						</div>
 					</div>

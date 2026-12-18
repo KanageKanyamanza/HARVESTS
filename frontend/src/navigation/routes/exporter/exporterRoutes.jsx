@@ -61,7 +61,7 @@ export const exporterRoutes = [
 	{
 		path: "/exporter/programmes",
 		element: <ProgramsList />,
-		title: "Mes programmes",
+		title: "Mes abonnements",
 	},
 	{
 		path: "/exporter/programmes/nouveau",
@@ -76,7 +76,7 @@ export const exporterRoutes = [
 	{
 		path: "/exporter/programmes/:id",
 		element: <ProgramDetail />,
-		title: "Programme",
+		title: "Abonnement",
 	},
 	{
 		path: "/exporter/messages",

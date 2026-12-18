@@ -77,7 +77,7 @@ export const restaurateurRoutes = [
 	{
 		path: "/restaurateur/programmes",
 		element: <ProgramsList />,
-		title: "Mes programmes",
+		title: "Mes abonnements",
 	},
 	{
 		path: "/restaurateur/marche",
@@ -97,7 +97,7 @@ export const restaurateurRoutes = [
 	{
 		path: "/restaurateur/programmes/:id",
 		element: <ProgramDetail />,
-		title: "Programme",
+		title: "Abonnement",
 	},
 	{
 		path: "/restaurateur/messages",

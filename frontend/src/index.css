@@ -240,6 +240,21 @@
 			zoom: 1; /* Reset on mobile for better accessibility */
 		}
 	}
+
+	/* Avec zoom 0.8, 100vh ne couvre que 80 % de la fenêtre : le conteneur, la
+	   barre latérale et le fond des pages s'arrêtaient avant le bas (bande
+	   blanche sur les pages courtes). 125vh = 100 % une fois zoomé ; 64px =
+	   hauteur de l'en-tête au-dessus de la zone de défilement. */
+	@media (min-width: 1025px) {
+		.dashboard-compact-mode,
+		.dashboard-compact-mode.h-screen,
+		.dashboard-compact-mode .h-screen {
+			height: 125vh;
+		}
+		.dashboard-compact-mode .dashboard-page {
+			min-height: calc(125vh - 64px);
+		}
+	}
 }
 
 @keyframes fadeIn {

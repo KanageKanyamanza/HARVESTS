@@ -14,6 +14,7 @@ import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
+	BasketPhoto,
 	ProgramHeader,
 	ProgramPage,
 	ProgramSkeleton,
@@ -45,6 +46,14 @@ const RHYTHMS = ["daily", "weekly", "biweekly", "monthly"];
 const isValidPhoto = (value) => {
 	const photo = String(value || "").trim();
 	return !photo || /^https?:\/\/\S+$/i.test(photo) || photo.startsWith("/");
+};
+
+// Image principale d’un produit (objets {url, isPrimary} ou chaînes).
+const productImageOf = (product) => {
+	const images = Array.isArray(product?.images) ? product.images.filter(Boolean) : [];
+	const primary = images.find((image) => image?.isPrimary) || images[0];
+	if (!primary) return null;
+	return typeof primary === "string" ? primary : primary.url || primary.secure_url || null;
 };
 
 const idOf = (product) => String(product?._id || product?.id || "");
@@ -79,6 +88,7 @@ const lineFromProduct = (product) => ({
 	minimum: minimumOf(product),
 	conversionFactor: conversionOf(product),
 	seasonality: product?.seasonality || null,
+	image: productImageOf(product),
 });
 
 /** Vue partagée producteur / admin. `catalog` expose search(params) et get(id). */
@@ -158,6 +168,7 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 						if (product) {
 							entry.minimum = minimumOf(product);
 							entry.conversionFactor = conversionOf(product);
+							entry.image = productImageOf(product);
 							entry.name = toPlainText(product.name) || entry.name;
 						}
 					} catch {
@@ -391,6 +402,8 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 		);
 	}
 
+	const photoSrc = form.photo && isValidPhoto(form.photo) ? form.photo : null;
+
 	return (
 		<ProgramPage>
 			<BackLink onClick={() => navigate(basePath)}>{t("basket:backToList")}</BackLink>
@@ -406,334 +419,359 @@ export function BasketEditorForm({ service, catalog, basePath }) {
 				</div>
 			)}
 
-			<form onSubmit={handleSave} className="space-y-6">
-				<section className={cardClass}>
-					<h2 className={sectionTitleClass}>{t("basket:editor.settings")}</h2>
-					<div className="grid gap-4 md:grid-cols-2">
-						<div>
-							<label className={labelClass} htmlFor="basket-name">
-								{t("basket:editor.name")}
-							</label>
-							<input
-								id="basket-name"
-								type="text"
-								className={inputClass}
-								placeholder={t("basket:editor.namePlaceholder")}
-								value={form.name}
-								disabled={readonly}
-								onChange={(event) => setForm({ ...form, name: event.target.value })}
-							/>
-						</div>
-						<div>
-							<label className={labelClass} htmlFor="basket-price">
-								{t("basket:editor.price")}
-							</label>
-							<input
-								id="basket-price"
-								type="number"
-								min="0"
-								step="1"
-								className={inputClass}
-								value={form.price}
-								disabled={readonly}
-								onChange={(event) => setForm({ ...form, price: event.target.value })}
-							/>
-						</div>
-						<div className="md:col-span-2">
-							<label className={labelClass} htmlFor="basket-description">
-								{t("basket:editor.description")}
-							</label>
-							<textarea
-								id="basket-description"
-								rows="3"
-								className={inputClass}
-								placeholder={t("basket:editor.descriptionPlaceholder")}
-								value={form.description}
-								disabled={readonly}
-								onChange={(event) => setForm({ ...form, description: event.target.value })}
-							/>
-						</div>
-						<div className="md:col-span-2">
-							<label className={labelClass} htmlFor="basket-photo">
-								{t("basket:editor.photo")}
-							</label>
-							<div className="flex flex-wrap items-center gap-4">
-								{form.photo && isValidPhoto(form.photo) && (
-									<img
-										src={uploadService.getImageUrl(form.photo)}
-										alt=""
-										className="h-20 w-20 rounded-xl object-cover border border-gray-200"
-									/>
-								)}
-								{!readonly && (
-									<label className={`${secondaryButtonClass} cursor-pointer`}>
-										<FiUpload />
-										{uploadingPhoto
-											? t("basket:editor.photoUploading")
-											: t("basket:editor.photoUpload")}
-										<input
-											type="file"
-											accept="image/jpeg,image/png,image/webp"
-											className="sr-only"
-											disabled={uploadingPhoto}
-											onChange={handlePhotoFile}
-										/>
-									</label>
-								)}
-								{!readonly && form.photo && (
-									<button
-										type="button"
-										className="text-xs font-bold text-red-600 hover:underline"
-										onClick={() => setForm({ ...form, photo: "" })}
-									>
-										{t("basket:editor.photoRemove")}
-									</button>
-								)}
-							</div>
-							<input
-								id="basket-photo"
-								type="text"
-								className={`${inputClass} mt-3`}
-								placeholder={t("basket:editor.photoPlaceholder")}
-								value={form.photo}
-								disabled={readonly}
-								onChange={(event) => setForm({ ...form, photo: event.target.value })}
-							/>
-							{form.photo.trim() && !isValidPhoto(form.photo) && (
-								<p className="mt-1 text-xs font-bold text-red-600">
-									{t("basket:editor.photoInvalid")}
-								</p>
-							)}
-						</div>
-					</div>
-					<div>
-						<p className={labelClass}>{t("basket:editor.rhythms")}</p>
-						<div className="flex flex-wrap gap-2">
-							{RHYTHMS.map((rhythm) => {
-								const checked = form.rhythms.includes(rhythm);
-								return (
-									<label
-										key={rhythm}
-										className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-wider cursor-pointer ${
-											checked
-												? "border-gray-900 bg-gray-900 text-white"
-												: "border-gray-200 bg-white text-gray-600"
-										}`}
-									>
-										<input
-											type="checkbox"
-											className="sr-only"
-											checked={checked}
-											disabled={readonly}
-											onChange={() => toggleRhythm(rhythm)}
-										/>
-										{t(`basket:rhythms.${rhythm}`)}
-									</label>
-								);
-							})}
-						</div>
-					</div>
-				</section>
-
-				{!readonly && (
+			<form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-3 animate-fade-in-up">
+				<div className="lg:col-span-2 space-y-6">
 					<section className={cardClass}>
-						<h2 className={sectionTitleClass}>{t("basket:editor.catalogue")}</h2>
-						<div className="grid gap-3 md:grid-cols-2">
-							<input
-								type="search"
-								className={inputClass}
-								aria-label={t("basket:editor.search")}
-								placeholder={t("basket:editor.search")}
-								value={query}
-								onChange={(event) => setQuery(event.target.value)}
-							/>
-							{catalog.withProducerFilter && (
-								<select
+						<h2 className={sectionTitleClass}>{t("basket:editor.settings")}</h2>
+						<div className="grid gap-4 md:grid-cols-2">
+							<div>
+								<label className={labelClass} htmlFor="basket-name">
+									{t("basket:editor.name")}
+								</label>
+								<input
+									id="basket-name"
+									type="text"
 									className={inputClass}
-									aria-label={t("basket:editor.producer")}
-									value={producerFilter}
-									onChange={(event) => setProducerFilter(event.target.value)}
-								>
-									<option value="all">{t("basket:editor.allProducers")}</option>
-									{producerOptions.map((option) => (
-										<option key={option.value} value={option.value}>
-											{option.label}
-										</option>
-									))}
-								</select>
-							)}
-						</div>
-						{visibleProducts.length === 0 ? (
-							<p className="text-sm font-medium text-gray-600">
-								{products.length === 0
-									? t("basket:editor.noProducts")
-									: t("basket:editor.noMatch")}
-							</p>
-						) : (
-							<ul className="max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white/60">
-								{visibleProducts.map((product) => (
-									<li
-										key={idOf(product)}
-										className="flex flex-wrap items-center justify-between gap-3 p-3"
-									>
-										<div className="flex items-center gap-3 min-w-0">
-											<div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
-												<FiPackage className="h-4 w-4 text-orange-500" aria-hidden="true" />
-											</div>
-											<div className="min-w-0">
-												<p className="text-sm font-black text-gray-900 truncate">
-													{toPlainText(product.name)}
-												</p>
-												<p className="text-xs font-medium text-gray-600">
-													{formatPriceForLanguage(product.price || 0, "FCFA", language)}
-													{" · "}
-													{unitOf(product)}
-													{minimumOf(product) > 0 &&
-														` · ${t("basket:editor.minimum", {
-															quantity: minimumOf(product),
-															unit: unitOf(product),
-														})}`}
-												</p>
-												{!hasSaleUnit(product) && (
-													<p className="text-[11px] font-bold text-amber-700">
-														{t("basket:editor.unitNotAllowed")}
-													</p>
-												)}
-											</div>
-										</div>
+									placeholder={t("basket:editor.namePlaceholder")}
+									value={form.name}
+									disabled={readonly}
+									onChange={(event) => setForm({ ...form, name: event.target.value })}
+								/>
+							</div>
+							<div>
+								<label className={labelClass} htmlFor="basket-price">
+									{t("basket:editor.price")}
+								</label>
+								<input
+									id="basket-price"
+									type="number"
+									min="0"
+									step="1"
+									className={inputClass}
+									value={form.price}
+									disabled={readonly}
+									onChange={(event) => setForm({ ...form, price: event.target.value })}
+								/>
+							</div>
+							<div className="md:col-span-2">
+								<label className={labelClass} htmlFor="basket-description">
+									{t("basket:editor.description")}
+								</label>
+								<textarea
+									id="basket-description"
+									rows="3"
+									className={inputClass}
+									placeholder={t("basket:editor.descriptionPlaceholder")}
+									value={form.description}
+									disabled={readonly}
+									onChange={(event) => setForm({ ...form, description: event.target.value })}
+								/>
+							</div>
+							<div className="md:col-span-2">
+								<label className={labelClass} htmlFor="basket-photo">
+									{t("basket:editor.photo")}
+								</label>
+								<div className="flex flex-wrap items-center gap-4">
+									{form.photo && isValidPhoto(form.photo) && (
+										<img
+											src={uploadService.getImageUrl(form.photo)}
+											alt=""
+											className="h-20 w-20 rounded-xl object-cover border border-gray-200"
+										/>
+									)}
+									{!readonly && (
+										<label className={`${secondaryButtonClass} cursor-pointer`}>
+											<FiUpload />
+											{uploadingPhoto
+												? t("basket:editor.photoUploading")
+												: t("basket:editor.photoUpload")}
+											<input
+												type="file"
+												accept="image/jpeg,image/png,image/webp"
+												className="sr-only"
+												disabled={uploadingPhoto}
+												onChange={handlePhotoFile}
+											/>
+										</label>
+									)}
+									{!readonly && form.photo && (
 										<button
 											type="button"
-											onClick={() => addLine(product)}
-											disabled={readonly || !hasSaleUnit(product)}
-											className={`${secondaryButtonClass} disabled:opacity-40 disabled:cursor-not-allowed`}
+											className="text-xs font-semibold text-red-600 hover:underline"
+											onClick={() => setForm({ ...form, photo: "" })}
 										>
-											<FiPlus className="h-4 w-4" aria-hidden="true" />
-											<span>{t("basket:actions.add")}</span>
+											{t("basket:editor.photoRemove")}
 										</button>
-									</li>
-								))}
+									)}
+								</div>
+								<input
+									id="basket-photo"
+									type="text"
+									className={`${inputClass} mt-3`}
+									placeholder={t("basket:editor.photoPlaceholder")}
+									value={form.photo}
+									disabled={readonly}
+									onChange={(event) => setForm({ ...form, photo: event.target.value })}
+								/>
+								{form.photo.trim() && !isValidPhoto(form.photo) && (
+									<p className="mt-1 text-xs font-semibold text-red-600">
+										{t("basket:editor.photoInvalid")}
+									</p>
+								)}
+							</div>
+						</div>
+						<div>
+							<p className={labelClass}>{t("basket:editor.rhythms")}</p>
+							<div className="flex flex-wrap gap-2">
+								{RHYTHMS.map((rhythm) => {
+									const checked = form.rhythms.includes(rhythm);
+									return (
+										<label
+											key={rhythm}
+											className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold cursor-pointer transition-colors ${
+												checked
+													? "border-gray-900 bg-gray-900 text-white"
+													: "border-gray-200 bg-white text-gray-600 hover:border-orange-300"
+											}`}
+										>
+											<input
+												type="checkbox"
+												className="sr-only"
+												checked={checked}
+												disabled={readonly}
+												onChange={() => toggleRhythm(rhythm)}
+											/>
+											{t(`basket:rhythms.${rhythm}`)}
+										</label>
+									);
+								})}
+							</div>
+						</div>
+					</section>
+
+					{!readonly && (
+						<section className={cardClass}>
+							<h2 className={sectionTitleClass}>{t("basket:editor.catalogue")}</h2>
+							<div className="grid gap-3 md:grid-cols-2">
+								<input
+									type="search"
+									className={inputClass}
+									aria-label={t("basket:editor.search")}
+									placeholder={t("basket:editor.search")}
+									value={query}
+									onChange={(event) => setQuery(event.target.value)}
+								/>
+								{catalog.withProducerFilter && (
+									<select
+										className={inputClass}
+										aria-label={t("basket:editor.producer")}
+										value={producerFilter}
+										onChange={(event) => setProducerFilter(event.target.value)}
+									>
+										<option value="all">{t("basket:editor.allProducers")}</option>
+										{producerOptions.map((option) => (
+											<option key={option.value} value={option.value}>
+												{option.label}
+											</option>
+										))}
+									</select>
+								)}
+							</div>
+							{visibleProducts.length === 0 ? (
+								<p className="text-sm font-medium text-gray-600">
+									{products.length === 0
+										? t("basket:editor.noProducts")
+										: t("basket:editor.noMatch")}
+								</p>
+							) : (
+								<ul className="max-h-80 overflow-y-auto divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white/60">
+									{visibleProducts.map((product) => (
+										<li
+											key={idOf(product)}
+											className="flex flex-wrap items-center justify-between gap-3 p-3"
+										>
+											<div className="flex items-center gap-3 min-w-0">
+												<BasketPhoto
+													src={productImageOf(product)}
+													alt={toPlainText(product.name)}
+													className="w-12 h-12 rounded-xl shrink-0"
+													iconClassName="h-4 w-4"
+												/>
+												<div className="min-w-0">
+													<p className="text-sm font-semibold text-gray-900 truncate">
+														{toPlainText(product.name)}
+													</p>
+													<p className="text-xs text-gray-500">
+														{formatPriceForLanguage(product.price || 0, "FCFA", language)}
+														{" · "}
+														{unitOf(product)}
+														{minimumOf(product) > 0 &&
+															` · ${t("basket:editor.minimum", {
+																quantity: minimumOf(product),
+																unit: unitOf(product),
+															})}`}
+													</p>
+													{!hasSaleUnit(product) && (
+														<p className="text-[11px] font-semibold text-amber-700">
+															{t("basket:editor.unitNotAllowed")}
+														</p>
+													)}
+												</div>
+											</div>
+											<button
+												type="button"
+												onClick={() => addLine(product)}
+												disabled={readonly || !hasSaleUnit(product)}
+												className={`${secondaryButtonClass} disabled:opacity-40 disabled:cursor-not-allowed`}
+											>
+												<FiPlus className="h-4 w-4" aria-hidden="true" />
+												<span>{t("basket:actions.add")}</span>
+											</button>
+										</li>
+									))}
+								</ul>
+							)}
+						</section>
+					)}
+
+					<section className={cardClass}>
+						<h2 className={sectionTitleClass}>{t("basket:detail.contents")}</h2>
+						{lines.length === 0 ? (
+							<p className="text-sm font-medium text-gray-600">{t("basket:editor.noLines")}</p>
+						) : (
+							<ul className="divide-y divide-gray-100">
+								{lines.map((line, index) => {
+									const season = line.seasonality;
+									const substitution = season?.substitutions?.[0];
+									return (
+										<li key={`${line.productId}-${index}`} className="py-4 space-y-2">
+											<div className="flex flex-wrap items-center justify-between gap-3">
+												<div className="flex items-center gap-3 min-w-0">
+												<BasketPhoto
+													src={line.image}
+													alt={line.name}
+													className="w-12 h-12 rounded-xl shrink-0"
+													iconClassName="h-4 w-4"
+												/>
+												<div className="min-w-0">
+													<p className="text-sm font-semibold text-gray-900 truncate">{line.name}</p>
+													<p className="text-xs text-gray-500">
+														{t("basket:editor.linePrice")} · {formatPriceForLanguage(line.referencePrice, "FCFA", language)}
+														{line.minimum > 0 &&
+															` · ${t("basket:editor.minimum", { quantity: line.minimum, unit: line.unit })}`}
+													</p>
+												</div>
+												</div>
+												<div className="flex shrink-0 items-center gap-2">
+													<input
+														type="number"
+														min={line.minimum || 1}
+														step="any"
+														disabled={readonly}
+														aria-label={`${t("basket:editor.quantity")} ${line.name}`}
+														className={`${inputClass.replace("w-full", "")} w-24 text-right`}
+														value={line.quantity}
+														onChange={(event) => setQuantity(index, event.target.value)}
+													/>
+													<span className="w-12 text-xs font-semibold text-gray-600">{line.unit}</span>
+													{!readonly && (
+														<button
+															type="button"
+															onClick={() => removeLine(index)}
+															aria-label={`${t("basket:actions.remove")} ${line.name}`}
+															className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-100 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-all"
+														>
+															<FiTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
+															{t("basket:actions.remove")}
+														</button>
+													)}
+												</div>
+											</div>
+											{season?.proposeSubstitution && substitution && !readonly && (
+												<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+													<div>
+														<p className="text-xs font-semibold text-amber-800">
+															{t("basket:editor.outOfSeason")}
+														</p>
+														<p className="text-xs text-amber-800 mt-0.5">
+															{substitution.price !== undefined
+																? t("basket:editor.substitute", {
+																	name: toPlainText(substitution.name) || substitution.product,
+																	price: formatPriceForLanguage(substitution.price, "FCFA", language),
+																})
+																: t("basket:editor.substituteNoPrice", {
+																	name: toPlainText(substitution.name) || substitution.product,
+																})}
+														</p>
+													</div>
+													<button
+														type="button"
+														onClick={() => replaceLine(index, substitution)}
+														className={secondaryButtonClass}
+													>
+														<FiRefreshCw className="h-4 w-4" aria-hidden="true" />
+														<span>{t("basket:actions.replace")}</span>
+													</button>
+												</div>
+											)}
+										</li>
+									);
+								})}
 							</ul>
 						)}
 					</section>
-				)}
+				</div>
 
-				<section className={cardClass}>
-					<h2 className={sectionTitleClass}>{t("basket:detail.contents")}</h2>
-					{lines.length === 0 ? (
-						<p className="text-sm font-medium text-gray-600">{t("basket:editor.noLines")}</p>
-					) : (
-						<ul className="divide-y divide-gray-100">
-							{lines.map((line, index) => {
-								const season = line.seasonality;
-								const substitution = season?.substitutions?.[0];
-								return (
-									<li key={`${line.productId}-${index}`} className="py-4 space-y-2">
-										<div className="flex flex-wrap items-center justify-between gap-3">
-											<div className="min-w-0">
-												<p className="text-sm font-black text-gray-900 truncate">{line.name}</p>
-												<p className="text-xs font-medium text-gray-600">
-													{t("basket:editor.linePrice")} · {formatPriceForLanguage(line.referencePrice, "FCFA", language)}
-													{line.minimum > 0 &&
-														` · ${t("basket:editor.minimum", { quantity: line.minimum, unit: line.unit })}`}
-												</p>
-											</div>
-											<div className="flex flex-wrap items-center gap-2">
-												<input
-													type="number"
-													min={line.minimum || 1}
-													step="any"
-													disabled={readonly}
-													aria-label={`${t("basket:editor.quantity")} ${line.name}`}
-													className={`${inputClass} w-28`}
-													value={line.quantity}
-													onChange={(event) => setQuantity(index, event.target.value)}
-												/>
-												<span className="text-xs font-black text-gray-700">{line.unit}</span>
-												{!readonly && (
-													<button
-														type="button"
-														onClick={() => removeLine(index)}
-														aria-label={`${t("basket:actions.remove")} ${line.name}`}
-														className="inline-flex items-center gap-1.5 rounded-xl border border-rose-100 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-wider text-rose-600 hover:bg-rose-50 transition-all"
-													>
-														<FiTrash2 className="h-3.5 w-3.5" aria-hidden="true" />
-														{t("basket:actions.remove")}
-													</button>
-												)}
-											</div>
-										</div>
-										{season?.proposeSubstitution && substitution && !readonly && (
-											<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
-												<div>
-													<p className="text-xs font-black text-amber-800">
-														{t("basket:editor.outOfSeason")}
-													</p>
-													<p className="text-xs font-medium text-amber-800 mt-0.5">
-														{substitution.price !== undefined
-															? t("basket:editor.substitute", {
-																name: toPlainText(substitution.name) || substitution.product,
-																price: formatPriceForLanguage(substitution.price, "FCFA", language),
-															})
-															: t("basket:editor.substituteNoPrice", {
-																name: toPlainText(substitution.name) || substitution.product,
-															})}
-													</p>
-												</div>
-												<button
-													type="button"
-													onClick={() => replaceLine(index, substitution)}
-													className={secondaryButtonClass}
-												>
-													<FiRefreshCw className="h-4 w-4" aria-hidden="true" />
-													<span>{t("basket:actions.replace")}</span>
-												</button>
-											</div>
-										)}
-									</li>
-								);
-							})}
-						</ul>
-					)}
-				</section>
-
-				<section className={cardClass}>
-					<h2 className={sectionTitleClass}>{t("basket:detail.contents")}</h2>
-					<div className="grid gap-4 md:grid-cols-2">
-						<div className="rounded-2xl bg-orange-50/60 border border-orange-100/60 p-4">
-							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-								{t("basket:editor.indicativeTotal")}
-							</p>
-							<p className="text-xl font-[900] text-gray-900 mt-1">
-								{formatPriceForLanguage(referenceTotal, "FCFA", language)}
-							</p>
-						</div>
-						<div className="rounded-2xl bg-gray-50/80 border border-gray-100 p-4">
-							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-								{t("basket:editor.weight")}
-							</p>
-							<p className="text-xl font-[900] text-gray-900 mt-1">
-								{totalWeight !== null
-									? t("basket:editor.weightValue", { value: totalWeight })
-									: t("basket:editor.weightUnavailable")}
-							</p>
+				<aside className="space-y-6 lg:sticky lg:top-24 h-fit">
+					<div className="bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm overflow-hidden">
+						<BasketPhoto
+							src={photoSrc}
+							alt={form.name || t("basket:editor.titleNew")}
+							className="aspect-[4/3]"
+							iconClassName="h-10 w-10"
+						/>
+						<div className="p-5 space-y-4">
+							<div>
+								<p className="text-[10px] font-black uppercase tracking-widest text-orange-600 mb-1">{t("basket:editor.summary")}</p>
+								<h2 className="text-lg font-[900] text-gray-900 tracking-tight">{form.name || t("basket:editor.name")}</h2>
+							</div>
+							<dl className="space-y-3">
+								<div className="flex items-baseline justify-between gap-3">
+									<dt className="text-xs font-semibold text-gray-500">{t("basket:list.price")}</dt>
+									<dd className="text-xl font-[1000] text-gray-900">{formatPriceForLanguage(Number(form.price) || 0, "FCFA", language)}</dd>
+								</div>
+								<div className="flex items-baseline justify-between gap-3">
+									<dt className="text-xs font-semibold text-gray-500">{t("basket:editor.productsLabel")}</dt>
+									<dd className="text-sm font-semibold text-gray-900">{lines.length}</dd>
+								</div>
+								<div className="flex items-baseline justify-between gap-3">
+									<dt className="text-xs font-semibold text-gray-500">{t("basket:editor.indicativeTotal")}</dt>
+									<dd className="text-sm font-semibold text-gray-900">{formatPriceForLanguage(referenceTotal, "FCFA", language)}</dd>
+								</div>
+								<div className="flex items-baseline justify-between gap-3">
+									<dt className="text-xs font-semibold text-gray-500">{t("basket:editor.weight")}</dt>
+									<dd className="text-sm font-semibold text-gray-900">
+										{totalWeight !== null ? t("basket:editor.weightValue", { value: totalWeight }) : t("basket:editor.weightUnavailable")}
+									</dd>
+								</div>
+							</dl>
+							{!readonly && (
+								<div className="space-y-2 pt-2">
+									<button type="submit" disabled={saving} className={`${primaryButtonClass} w-full`}>
+										{t("basket:save")}
+									</button>
+									<button
+										type="button"
+										onClick={() => navigate(basePath)}
+										className={`${secondaryButtonClass} w-full`}
+									>
+										{t("basket:cancel")}
+									</button>
+								</div>
+							)}
 						</div>
 					</div>
-				</section>
-
-				{!readonly && (
-					<div className="flex flex-wrap items-center gap-3">
-						<button type="submit" disabled={saving} className={primaryButtonClass}>
-							{t("basket:save")}
-						</button>
-						<button
-							type="button"
-							onClick={() => navigate(basePath)}
-							className={secondaryButtonClass}
-						>
-							{t("basket:cancel")}
-						</button>
-					</div>
-				)}
+				</aside>
 			</form>
 		</ProgramPage>
 	);

@@ -19,6 +19,7 @@ import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
+	BasketPhoto,
 	ProgramHeader,
 	ProgramPage,
 	ProgramSkeleton,
@@ -32,7 +33,7 @@ const STATUS_BADGE = {
 	draft: "bg-slate-100 text-slate-700 border-slate-200",
 	published: "bg-emerald-50 text-emerald-700 border-emerald-100",
 	hidden: "bg-amber-50 text-amber-700 border-amber-100",
-	archived: "bg-gray-100 text-gray-600 border-gray-200",
+	archived: "bg-gray-100 text-gray-500 border-gray-200",
 };
 
 /** Vue partagée producteur / admin. */
@@ -130,6 +131,7 @@ export function BasketDetailView({ service, basePath }) {
 	const archived = basket.status === "archived";
 	const lines = basket.lines || [];
 	const hasWeight = typeof basket.totalWeight === "number" && Number.isFinite(basket.totalWeight);
+	const photo = typeof basket.photo === "string" ? basket.photo : null;
 
 	return (
 		<ProgramPage>
@@ -146,55 +148,53 @@ export function BasketDetailView({ service, basePath }) {
 						{!archived && actionButton("archive", FiArchive)}
 						{archived && actionButton("restore", FiRotateCcw, true)}
 						{actionButton("duplicate", FiCopy)}
-						{!(basket.subscriberCount > 0) && actionButton("delete", FiTrash2)}
+						{basket.status !== "published" && !(basket.subscriberCount > 0) && actionButton("delete", FiTrash2)}
 					</>
 				}
 			/>
 
-			<div className="flex items-center gap-2">
-				<span
-					className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
-						STATUS_BADGE[basket.status] || STATUS_BADGE.draft
-					}`}
-				>
-					{t(`basket:status.${basket.status}`)}
-				</span>
-			</div>
-
-			<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-				<div className={cardClass}>
-					<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-						{t("basket:list.price")}
-					</p>
-					<p className="text-xl font-[900] text-gray-900 mt-1">
-						{formatPriceForLanguage(basket.price || 0, "FCFA", language)}
-					</p>
-				</div>
-				<div className={cardClass}>
-					<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-						{t("basket:detail.referenceTotal")}
-					</p>
-					<p className="text-xl font-[900] text-gray-900 mt-1">
-						{formatPriceForLanguage(basket.referenceTotal || 0, "FCFA", language)}
-					</p>
-				</div>
-				<div className={cardClass}>
-					<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-						{t("basket:detail.weight")}
-					</p>
-					<p className="text-xl font-[900] text-gray-900 mt-1">
-						{hasWeight
-							? t("basket:editor.weightValue", { value: basket.totalWeight })
-							: t("basket:detail.weightUnavailable")}
-					</p>
-				</div>
-				<div className={cardClass}>
-					<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-						{t("basket:detail.subscribers")}
-					</p>
-					<p className="text-xl font-[900] text-gray-900 mt-1">
-						{basket.subscriberCount || 0}
-					</p>
+			{/* Photo et chiffres côte à côte : la photo ne prend plus toute la largeur. */}
+			<div className="bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm overflow-hidden grid md:grid-cols-[minmax(0,300px)_1fr]">
+				<BasketPhoto
+					src={photo}
+					alt={toPlainText(basket.name)}
+					className="aspect-[4/3] md:aspect-auto md:h-full md:min-h-[220px]"
+					iconClassName="h-12 w-12"
+					imgClassName={archived ? "grayscale" : ""}
+				/>
+				<div className="p-5 md:p-6 space-y-4">
+					<div className="flex flex-wrap items-center gap-3">
+						<span
+							className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+								STATUS_BADGE[basket.status] || STATUS_BADGE.draft
+							}`}
+						>
+							{t(`basket:status.${basket.status}`)}
+						</span>
+						{basket.description && (
+							<p className="text-sm text-gray-600">{toPlainText(basket.description)}</p>
+						)}
+					</div>
+					<div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+						<div className="rounded-2xl bg-gray-50/80 border border-gray-100 px-4 py-3">
+							<p className="text-xs font-semibold text-gray-500">{t("basket:list.price")}</p>
+							<p className="text-lg font-[900] text-gray-900 mt-0.5">{formatPriceForLanguage(basket.price || 0, "FCFA", language)}</p>
+						</div>
+						<div className="rounded-2xl bg-gray-50/80 border border-gray-100 px-4 py-3">
+							<p className="text-xs font-semibold text-gray-500">{t("basket:detail.referenceTotal")}</p>
+							<p className="text-lg font-[900] text-gray-900 mt-0.5">{formatPriceForLanguage(basket.referenceTotal || 0, "FCFA", language)}</p>
+						</div>
+						<div className="rounded-2xl bg-gray-50/80 border border-gray-100 px-4 py-3">
+							<p className="text-xs font-semibold text-gray-500">{t("basket:detail.weight")}</p>
+							<p className="text-lg font-[900] text-gray-900 mt-0.5">{hasWeight
+								? t("basket:editor.weightValue", { value: basket.totalWeight })
+								: "—"}</p>
+						</div>
+						<div className="rounded-2xl bg-gray-50/80 border border-gray-100 px-4 py-3">
+							<p className="text-xs font-semibold text-gray-500">{t("basket:detail.subscribers")}</p>
+							<p className="text-lg font-[900] text-gray-900 mt-0.5">{basket.subscriberCount || 0}</p>
+						</div>
+					</div>
 				</div>
 			</div>
 
@@ -214,14 +214,14 @@ export function BasketDetailView({ service, basePath }) {
 											<FiPackage className="h-4 w-4 text-orange-500" aria-hidden="true" />
 										</div>
 										<div className="min-w-0">
-											<p className="text-sm font-black text-gray-900 truncate">
+											<p className="text-sm font-semibold text-gray-900 truncate">
 												{toPlainText(line.name) || line.product}
 											</p>
-											<p className="text-xs font-medium text-gray-600">
+											<p className="text-xs text-gray-500">
 												{line.quantity} {line.unit} · {formatPriceForLanguage(line.referencePrice || 0, "FCFA", language)}
 											</p>
 											{season?.proposeSubstitution && substitution && (
-												<p className="text-xs font-bold text-amber-700 mt-1">
+												<p className="text-xs font-semibold text-amber-700 mt-1">
 													{t("basket:detail.outOfSeason")} · {t("basket:detail.substitute", { name: toPlainText(substitution.name) || substitution.product })}
 												</p>
 											)}

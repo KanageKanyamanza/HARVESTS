@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FiChevronRight, FiFilter, FiPackage, FiX } from "react-icons/fi";
-import CloudinaryImage from "../../../components/common/CloudinaryImage";
 import { useNotifications } from "../../../hooks/useNotifications";
 import { basketService } from "../../../services/basketService";
 import { formatPriceForLanguage } from "../../../utils/priceFormat";
@@ -12,10 +11,12 @@ import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
 	BackLink,
+	BasketPhoto,
 	ProgramHeader,
 	ProgramLockedPage,
 	ProgramPage,
 	ProgramSkeleton,
+	SellerLine,
 	cardClass,
 	inputClass,
 	labelClass,
@@ -137,8 +138,8 @@ const ProgramCreate = () => {
 			/>
 
 			<section className={cardClass}>
-				<div className="flex flex-wrap items-end gap-4">
-					<div className="min-w-[180px] flex-1">
+				<div className="flex flex-wrap items-end gap-3">
+					<div className="min-w-[160px] flex-1">
 						<label className={labelClass} htmlFor="basket-category">
 							{t("supply-program:market.category")}
 						</label>
@@ -160,7 +161,7 @@ const ProgramCreate = () => {
 							))}
 						</select>
 					</div>
-					<div className="min-w-[180px] flex-1">
+					<div className="min-w-[160px] flex-1">
 						<label className={labelClass} htmlFor="basket-producer">
 							{t("basket:catalog.producer")}
 						</label>
@@ -180,7 +181,7 @@ const ProgramCreate = () => {
 							))}
 						</select>
 					</div>
-					<div className="min-w-[180px] flex-1">
+					<div className="min-w-[160px] flex-1">
 						<label className={labelClass} htmlFor="basket-price">
 							{t("basket:catalog.price")}
 						</label>
@@ -199,20 +200,22 @@ const ProgramCreate = () => {
 							))}
 						</select>
 					</div>
-					{activeFilters > 0 && (
-						<button
-							type="button"
-							onClick={() => setFilters(EMPTY_FILTERS)}
-							className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-600 hover:text-orange-600"
-						>
-							<FiX className="h-4 w-4" aria-hidden="true" />
-							{t("supply-program:market.reset")}
-						</button>
-					)}
-					<span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-500">
-						<FiFilter className="h-4 w-4" aria-hidden="true" />
-						{t("basket:catalog.results", { count: baskets.length })}
-					</span>
+					<div className="flex items-center gap-3 pb-1">
+						{activeFilters > 0 && (
+							<button
+								type="button"
+								onClick={() => setFilters(EMPTY_FILTERS)}
+								className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-orange-600"
+							>
+								<FiX className="h-4 w-4" aria-hidden="true" />
+								{t("supply-program:market.reset")}
+							</button>
+						)}
+						<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 whitespace-nowrap">
+							<FiFilter className="h-4 w-4" aria-hidden="true" />
+							{t("basket:catalog.results", { count: baskets.length })}
+						</span>
+					</div>
 				</div>
 			</section>
 
@@ -230,65 +233,81 @@ const ProgramCreate = () => {
 				</div>
 			) : (
 				<div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 animate-fade-in-up delay-100">
-					{baskets.map((basket) => (
-						<article
-							key={basket._id}
-							className="group bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300"
-						>
-							<div className="relative h-36 bg-gradient-to-br from-orange-50 to-amber-50">
-								{basketPhoto(basket) ? (
-									<CloudinaryImage
-										src={basketPhoto(basket)}
-										alt={basketName(basket)}
-										className="w-full h-full object-cover"
-									/>
-								) : (
-									<div className="w-full h-full flex items-center justify-center">
-										<FiPackage className="h-10 w-10 text-orange-200" aria-hidden="true" />
+					{baskets.map((basket) => {
+						const lines = basket.lines || [];
+						const preview = lines.slice(0, 3);
+						const rest = lines.length - preview.length;
+						const seller = sellerLabel(basket, t);
+						return (
+							<article
+								key={basket._id}
+								className="group bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-orange-100/50 hover:-translate-y-1 transition-all duration-300"
+							>
+								<BasketPhoto
+									src={basketPhoto(basket)}
+									alt={basketName(basket)}
+									className="aspect-[4/3]"
+									iconClassName="h-12 w-12"
+								/>
+								<div className="p-5 flex-1 flex flex-col gap-3">
+									<SellerLine name={seller} />
+									<div>
+										<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
+											{basketName(basket)}
+										</h2>
+										{basket.description && (
+											<p className="text-xs text-gray-500 mt-1 line-clamp-2">{basket.description}</p>
+										)}
 									</div>
-								)}
-							</div>
-							<div className="p-5 flex-1 flex flex-col gap-3">
-								<div>
-									<p className="text-[10px] font-black uppercase tracking-widest text-orange-600 truncate">
-										{sellerLabel(basket, t)}
-									</p>
-									<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight">
-										{basketName(basket)}
-									</h2>
+									{preview.length > 0 && (
+										<div className="flex flex-wrap gap-1.5">
+											{preview.map((line) => (
+												<span
+													key={String(line.product)}
+													className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-700"
+												>
+													{toPlainText(line.name, "") || String(line.product)}
+												</span>
+											))}
+											{rest > 0 && (
+												<span className="inline-flex items-center rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-700">
+													+{rest}
+												</span>
+											)}
+										</div>
+									)}
+									<div className="mt-auto pt-2 flex items-end justify-between gap-3">
+										<div>
+											<p className="text-xl font-[1000] text-gray-900 tracking-tight leading-none">
+												{formatPriceForLanguage(basket.price, "FCFA", language)}
+											</p>
+											<p className="text-[11px] text-gray-500 mt-1">
+												{t("supply-program:create.perDelivery")}
+											</p>
+										</div>
+										<div className="flex flex-wrap justify-end gap-1">
+											{(basket.rhythms || []).slice(0, 2).map((rhythm) => (
+												<span
+													key={rhythm}
+													className="inline-flex items-center rounded-full border border-orange-100 bg-orange-50/60 px-2 py-0.5 text-[10px] font-semibold text-orange-700"
+												>
+													{t(`basket:rhythms.${rhythm}`)}
+												</span>
+											))}
+										</div>
+									</div>
+									<button
+										type="button"
+										onClick={() => setSheet(basket)}
+										className={`${primaryButtonClass} w-full mt-1`}
+									>
+										{t("basket:catalog.view")}
+										<FiChevronRight className="h-4 w-4" aria-hidden="true" />
+									</button>
 								</div>
-								{basket.description && (
-									<p className="text-xs text-gray-600 line-clamp-2">{basket.description}</p>
-								)}
-								<p className="text-xs text-gray-600">
-									{(basket.lines || []).length}{" "}
-									{t("basket:catalog.products")}
-									{basket.totalWeight != null &&
-										` · ${t("basket:catalog.weightValue", {
-											value: basket.totalWeight,
-										})}`}
-								</p>
-								<div className="flex items-baseline justify-between gap-3">
-									<p className="text-xl font-[1000] text-gray-900 tracking-tight">
-										{formatPriceForLanguage(basket.price, "FCFA", language)}
-									</p>
-									<p className="text-[10px] font-black uppercase tracking-widest text-gray-500 text-right">
-										{(basket.rhythms || [])
-											.map((rhythm) => t(`basket:rhythms.${rhythm}`))
-											.join(" · ")}
-									</p>
-								</div>
-								<button
-									type="button"
-									onClick={() => setSheet(basket)}
-									className={`${primaryButtonClass} w-full mt-auto`}
-								>
-									{t("basket:catalog.view")}
-									<FiChevronRight className="h-4 w-4" aria-hidden="true" />
-								</button>
-							</div>
-						</article>
-					))}
+							</article>
+						);
+					})}
 				</div>
 			)}
 
@@ -301,76 +320,96 @@ const ProgramCreate = () => {
 					onClick={() => setSheet(null)}
 				>
 					<div
-						className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-[1.75rem] shadow-2xl p-6 space-y-5"
+						className="w-full max-w-lg max-h-[90vh] overflow-hidden bg-white rounded-[1.75rem] shadow-2xl flex flex-col"
 						onClick={(event) => event.stopPropagation()}
 					>
-						<div className="flex items-start justify-between gap-4">
-							<div>
-								<p className="text-[10px] font-black uppercase tracking-widest text-orange-600">
-									{t("basket:catalog.sheet")} · {sellerLabel(sheet, t)}
-								</p>
-								<h2 className="text-2xl font-[1000] text-gray-900 tracking-tight leading-tight">
-									{basketName(sheet)}
-								</h2>
+						<div className="overflow-y-auto">
+							<div className="relative">
+								<BasketPhoto
+									src={basketPhoto(sheet)}
+									alt={basketName(sheet)}
+									className="aspect-[16/9]"
+									iconClassName="h-14 w-14"
+								/>
+								<button
+									type="button"
+									onClick={() => setSheet(null)}
+									className="absolute top-3 right-3 p-2 rounded-full bg-white/90 text-gray-600 hover:bg-white shadow-sm"
+									aria-label={t("supply-program:market.close")}
+								>
+									<FiX className="h-5 w-5" aria-hidden="true" />
+								</button>
 							</div>
+							<div className="p-6 space-y-5">
+								<div>
+									<SellerLine name={sellerLabel(sheet, t)} className="mb-2" />
+									<p className="text-[10px] font-black uppercase tracking-widest text-orange-600 mb-1">
+										{t("basket:catalog.sheet")}
+									</p>
+									<h2 className="text-2xl font-[1000] text-gray-900 tracking-tight leading-tight">
+										{basketName(sheet)}
+									</h2>
+									{sheet.description && (
+										<p className="text-sm text-gray-600 mt-2">{sheet.description}</p>
+									)}
+								</div>
+								<div className="rounded-2xl bg-orange-50/70 border border-orange-100/70 p-4 flex items-center justify-between gap-3">
+									<div>
+										<p className="text-xs font-semibold text-gray-500">
+											{t("basket:catalog.price")}
+										</p>
+										<p className="text-[11px] text-gray-500">{t("supply-program:create.perDelivery")}</p>
+									</div>
+									<p className="text-xl font-[1000] text-gray-900">
+										{formatPriceForLanguage(sheet.price, "FCFA", language)}
+									</p>
+								</div>
+								<div>
+									<h3 className="text-xs font-semibold text-gray-500 mb-2">
+										{t("basket:detail.contents")}
+									</h3>
+									<ul className="space-y-2">
+										{(sheet.lines || []).map((line) => (
+											<li
+												key={String(line.product)}
+												className="flex items-center justify-between gap-3 rounded-xl bg-gray-50/70 border border-gray-100 px-3 py-2.5 text-sm"
+											>
+												<span className="font-semibold text-gray-900 truncate">
+													{toPlainText(line.name, "") || String(line.product)}
+												</span>
+												<span className="text-xs text-gray-500 whitespace-nowrap">
+													{line.quantity} {line.unit}
+												</span>
+											</li>
+										))}
+									</ul>
+									{sheet.totalWeight != null && (
+										<p className="text-xs text-gray-500 mt-2">
+											{t("basket:catalog.weightValue", { value: sheet.totalWeight })}
+										</p>
+									)}
+								</div>
+								<div>
+									<p className="text-xs font-semibold text-gray-500 mb-2">{t("basket:catalog.rhythmsHint")}</p>
+									<div className="flex flex-wrap gap-1.5">
+										{(sheet.rhythms || []).map((rhythm) => (
+											<span key={rhythm} className="inline-flex items-center rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700">
+												{t(`basket:rhythms.${rhythm}`)}
+											</span>
+										))}
+									</div>
+								</div>
+							</div>
+						</div>
+						<div className="p-4 border-t border-gray-100 bg-white">
 							<button
 								type="button"
-								onClick={() => setSheet(null)}
-								className="p-2 rounded-full text-gray-500 hover:bg-gray-100"
-								aria-label={t("supply-program:market.close")}
+								onClick={() => navigate(`${programBase}/nouveau/${sheet._id}`)}
+								className={`${primaryButtonClass} w-full`}
 							>
-								<FiX className="h-5 w-5" aria-hidden="true" />
+								{t("basket:catalog.subscribe")}
 							</button>
 						</div>
-						{sheet.description && (
-							<p className="text-sm text-gray-700">{sheet.description}</p>
-						)}
-						<div className="rounded-2xl bg-orange-50/70 border border-orange-100/70 p-4 flex items-center justify-between gap-3">
-							<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-								{t("basket:catalog.price")}
-							</p>
-							<p className="text-xl font-[1000] text-gray-900">
-								{formatPriceForLanguage(sheet.price, "FCFA", language)}
-							</p>
-						</div>
-						<div>
-							<h3 className="text-[10px] font-black uppercase tracking-widest text-gray-600 mb-2">
-								{t("basket:detail.contents")}
-							</h3>
-							<ul className="space-y-2">
-								{(sheet.lines || []).map((line) => (
-									<li
-										key={String(line.product)}
-										className="flex items-center justify-between gap-3 rounded-xl bg-gray-50/70 border border-gray-100 px-3 py-2.5 text-sm"
-									>
-										<span className="font-bold text-gray-900 truncate">
-											{toPlainText(line.name, "") || String(line.product)}
-										</span>
-										<span className="text-xs text-gray-600 whitespace-nowrap">
-											{line.quantity} {line.unit}
-										</span>
-									</li>
-								))}
-							</ul>
-							{sheet.totalWeight != null && (
-								<p className="text-xs text-gray-600 mt-2">
-									{t("basket:catalog.weightValue", { value: sheet.totalWeight })}
-								</p>
-							)}
-						</div>
-						<p className="text-xs text-gray-700">
-							{t("basket:catalog.rhythmsHint")}:{" "}
-							{(sheet.rhythms || [])
-								.map((rhythm) => t(`basket:rhythms.${rhythm}`))
-								.join(" · ")}
-						</p>
-						<button
-							type="button"
-							onClick={() => navigate(`${programBase}/nouveau/${sheet._id}`)}
-							className={`${primaryButtonClass} w-full`}
-						>
-							{t("basket:catalog.subscribe")}
-						</button>
 					</div>
 				</div>
 			)}

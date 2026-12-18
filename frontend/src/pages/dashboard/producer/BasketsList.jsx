@@ -2,15 +2,15 @@
 // La vue est partagée avec l'admin (AdminBaskets) : seul le service et la base
 // de navigation changent. Les styles viennent de ProgramLayout, comme les
 // autres écrans d'approvisionnement.
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
 	FiArchive,
 	FiCopy,
 	FiEdit,
-	FiEye,
 	FiEyeOff,
+	FiMoreHorizontal,
 	FiPlus,
 	FiRotateCcw,
 	FiTrash2,
@@ -22,6 +22,7 @@ import { formatPriceForLanguage } from "../../../utils/priceFormat";
 import { getCurrentLanguage } from "../../../utils/i18n";
 import { toPlainText } from "../../../utils/textHelpers";
 import {
+	BasketPhoto,
 	ProgramHeader,
 	ProgramPage,
 	ProgramSkeleton,
@@ -32,7 +33,7 @@ const STATUS_BADGE = {
 	draft: "bg-slate-100 text-slate-700 border-slate-200",
 	published: "bg-emerald-50 text-emerald-700 border-emerald-100",
 	hidden: "bg-amber-50 text-amber-700 border-amber-100",
-	archived: "bg-gray-100 text-gray-600 border-gray-200",
+	archived: "bg-gray-100 text-gray-500 border-gray-200",
 };
 
 const FILTERS = ["all", "draft", "published", "hidden", "archived"];
@@ -47,6 +48,8 @@ export function BasketsListView({ service, basePath }) {
 	const [baskets, setBaskets] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [failed, setFailed] = useState(false);
+	const [openMenu, setOpenMenu] = useState(null);
+	const menuRef = useRef(null);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -68,9 +71,26 @@ export function BasketsListView({ service, basePath }) {
 		load();
 	}, [load]);
 
+	useEffect(() => {
+		if (!openMenu) return undefined;
+		const onPointer = (event) => {
+			if (menuRef.current && !menuRef.current.contains(event.target)) setOpenMenu(null);
+		};
+		const onKey = (event) => {
+			if (event.key === "Escape") setOpenMenu(null);
+		};
+		document.addEventListener("mousedown", onPointer);
+		document.addEventListener("keydown", onKey);
+		return () => {
+			document.removeEventListener("mousedown", onPointer);
+			document.removeEventListener("keydown", onKey);
+		};
+	}, [openMenu]);
+
 	const STATUS_BY_ACTION = { publish: "published", hide: "hidden", archive: "archived", restore: "hidden" };
 
 	const handleAction = async (basket, action) => {
+		setOpenMenu(null);
 		if (action === "view") return navigate(`${basePath}/${basket._id}`);
 		if (action === "edit") return navigate(`${basePath}/${basket._id}/edit`);
 		if (action === "archive" && !window.confirm(t("basket:confirmArchive"))) return;
@@ -94,19 +114,16 @@ export function BasketsListView({ service, basePath }) {
 		}
 	};
 
-	const actionButton = (basket, action, Icon, disabled = false) => (
-		<button
-			type="button"
-			disabled={disabled}
-			onClick={() => handleAction(basket, action)}
-			aria-label={t(`basket:actions.${action}`)}
-			title={t(`basket:actions.${action}`)}
-			className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-wider text-gray-700 hover:border-orange-400 hover:text-orange-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
-		>
-			<Icon className="h-3.5 w-3.5" aria-hidden="true" />
-			<span>{t(`basket:actions.${action}`)}</span>
-		</button>
-	);
+	const menuActions = (basket) => {
+		const archived = basket.status === "archived";
+		const items = [];
+		if (basket.status !== "published" && !archived) items.push({ action: "publish", icon: FiUpload });
+		if (basket.status === "published") items.push({ action: "hide", icon: FiEyeOff });
+		if (!archived) items.push({ action: "archive", icon: FiArchive });
+		items.push({ action: "duplicate", icon: FiCopy });
+		if (basket.status !== "published" && !(basket.subscriberCount > 0)) items.push({ action: "delete", icon: FiTrash2, danger: true });
+		return items;
+	};
 
 	return (
 		<ProgramPage>
@@ -169,69 +186,97 @@ export function BasketsListView({ service, basePath }) {
 				<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 animate-fade-in-up delay-100">
 					{baskets.map((basket) => {
 						const archived = basket.status === "archived";
+						const actions = menuActions(basket);
+						const photo = typeof basket.photo === "string" ? basket.photo : null;
 						return (
 							<article
 								key={basket._id}
-								className="bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm p-6 hover:shadow-xl hover:shadow-orange-100/50 transition-all duration-300 space-y-4"
+								className={`flex gap-4 p-4 bg-white/70 backdrop-blur-xl rounded-[1.5rem] border border-white/60 shadow-sm hover:shadow-xl hover:shadow-orange-100/50 transition-all duration-300 ${archived ? "opacity-70" : ""}`}
 							>
-								<div className="flex items-start justify-between gap-3">
-									<button
-										type="button"
-										onClick={() => navigate(`${basePath}/${basket._id}`)}
-										className="text-left min-w-0"
-									>
-										<h2 className="text-lg font-[900] text-gray-900 tracking-tight leading-tight truncate">
-											{toPlainText(basket.name)}
-										</h2>
-										<span className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-orange-600">
-											{t("basket:list.open")}
-											<FiEye className="h-3.5 w-3.5" aria-hidden="true" />
+								<button
+									type="button"
+									onClick={() => navigate(`${basePath}/${basket._id}`)}
+									aria-label={toPlainText(basket.name)}
+									className="shrink-0 self-start w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden"
+								>
+									<BasketPhoto
+										src={photo}
+										alt={toPlainText(basket.name)}
+										className={`w-full h-full ${archived ? "grayscale" : ""}`}
+										iconClassName="h-8 w-8"
+									/>
+								</button>
+								<div className="flex-1 min-w-0 space-y-3">
+									<div className="flex items-start justify-between gap-3">
+										<button
+											type="button"
+											onClick={() => navigate(`${basePath}/${basket._id}`)}
+											className="text-left min-w-0"
+										>
+											<h2 className="text-base font-[900] text-gray-900 tracking-tight leading-tight truncate">
+												{toPlainText(basket.name)}
+											</h2>
+											{basket.description && (
+												<p className="text-xs text-gray-500 mt-1 line-clamp-1">{toPlainText(basket.description)}</p>
+											)}
+										</button>
+										<span
+											className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+												STATUS_BADGE[basket.status] || STATUS_BADGE.draft
+											}`}
+										>
+											{t(`basket:status.${basket.status}`)}
 										</span>
-									</button>
-									<span
-										className={`shrink-0 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
-											STATUS_BADGE[basket.status] || STATUS_BADGE.draft
-										}`}
-									>
-										{t(`basket:status.${basket.status}`)}
-									</span>
-								</div>
-
-								{basket.description && (
-									<p className="text-xs text-gray-600 font-medium line-clamp-2">
-										{toPlainText(basket.description)}
-									</p>
-								)}
-
-								<div className="grid grid-cols-2 gap-3">
-									<div className="rounded-2xl bg-orange-50/60 border border-orange-100/60 p-3">
-										<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-											{t("basket:list.price")}
-										</p>
-										<p className="text-base font-[900] text-gray-900 mt-1">
-											{formatPriceForLanguage(basket.price || 0, "FCFA", language)}
-										</p>
 									</div>
-									<div className="rounded-2xl bg-gray-50/80 border border-gray-100 p-3 space-y-1">
-										<p className="text-[10px] font-black uppercase tracking-widest text-gray-600">
-											{t("basket:list.lines")} · {t("basket:list.subscribers")}
-										</p>
-										<p className="text-base font-[900] text-gray-900">
-											{(basket.lines || []).length} · {basket.subscriberCount || 0}
-										</p>
-									</div>
-								</div>
 
-								<div className="flex flex-wrap gap-2 pt-1">
-									{actionButton(basket, "edit", FiEdit, archived)}
-									{basket.status !== "published" && !archived &&
-										actionButton(basket, "publish", FiUpload)}
-									{basket.status === "published" &&
-										actionButton(basket, "hide", FiEyeOff)}
-									{!archived && actionButton(basket, "archive", FiArchive)}
-									{archived && actionButton(basket, "restore", FiRotateCcw)}
-									{actionButton(basket, "duplicate", FiCopy)}
-									{!(basket.subscriberCount > 0) && actionButton(basket, "delete", FiTrash2)}
+									<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
+										<span className="font-semibold text-gray-900">{(basket.lines || []).length} {t("basket:list.lines")}</span>
+										<span className="text-gray-300" aria-hidden="true">·</span>
+										<span>{basket.subscriberCount || 0} {t("basket:list.subscribers")}</span>
+										<span className="text-gray-300" aria-hidden="true">·</span>
+										<span className="font-semibold text-gray-900">{formatPriceForLanguage(basket.price || 0, "FCFA", language)}</span>
+									</div>
+
+									<div className="flex items-center gap-2">
+										<button
+											type="button"
+											onClick={() => handleAction(basket, archived ? "restore" : "edit")}
+											className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-600 transition-colors"
+										>
+											{archived ? <FiRotateCcw className="h-4 w-4" aria-hidden="true" /> : <FiEdit className="h-4 w-4" aria-hidden="true" />}
+											{t(`basket:actions.${archived ? "restore" : "edit"}`)}
+										</button>
+										{actions.length > 0 && (
+											<div className="relative ml-auto" ref={openMenu === basket._id ? menuRef : null}>
+												<button
+													type="button"
+													aria-haspopup="menu"
+													aria-expanded={openMenu === basket._id}
+													aria-label={t("basket:moreActions")}
+													onClick={() => setOpenMenu((current) => (current === basket._id ? null : basket._id))}
+													className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-gray-200 bg-white text-gray-600 hover:border-orange-400 hover:text-orange-600 transition-colors"
+												>
+													<FiMoreHorizontal className="h-5 w-5" aria-hidden="true" />
+												</button>
+												{openMenu === basket._id && (
+													<div role="menu" className="absolute right-0 top-11 z-30 min-w-[180px] rounded-2xl border border-gray-100 bg-white shadow-xl p-1.5">
+														{actions.map(({ action, icon: Icon, danger }) => (
+															<button
+																key={action}
+																type="button"
+																role="menuitem"
+																onClick={() => handleAction(basket, action)}
+																className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${danger ? "text-red-600 hover:bg-red-50" : "text-gray-700 hover:bg-gray-50"}`}
+															>
+																<Icon className="h-4 w-4" aria-hidden="true" />
+																{t(`basket:actions.${action}`)}
+															</button>
+														))}
+													</div>
+												)}
+											</div>
+										)}
+									</div>
 								</div>
 							</article>
 						);
